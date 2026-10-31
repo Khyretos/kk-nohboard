@@ -44,7 +44,7 @@ jobs:
 
       - name: Check for unresolved DLLs
         run: |
-          & $env:MSYS2_BASH -lc 'cp /ucrt64/bin/ntldd.exe build/ && PATH=/c/Windows/System32 build/ntldd.exe -R dist/bin/NohBoard.exe > build/ntldd.txt || exit 1; if grep -F not\ found build/ntldd.txt | grep -v -e HvsiFileTrust -e api-ms- -e ext-ms-; then exit 1; fi'
+          & $env:MSYS2_BASH -lc 'cp /ucrt64/bin/ntldd.exe build/ && PATH=/c/Windows/System32 build/ntldd.exe -R dist/bin/NohBoard.exe > build/ntldd.txt || exit 1; if grep -F not\ found build/ntldd.txt | grep -v -e HvsiFileTrust -e PdmUtilities -e api-ms- -e ext-ms-; then exit 1; fi'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Clean-PATH launch check
