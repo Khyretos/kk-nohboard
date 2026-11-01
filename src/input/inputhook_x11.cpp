@@ -62,12 +62,14 @@ void InputHookX11::Impl::eventCallback(XPointer ptr, XRecordInterceptData *data)
                 XFree(keysyms);
             }
 
-            if (ks != NoSymbol)
+            // X keycodes are evdev keycodes + 8; InputManager expects evdev (like the Wayland hook).
+            if (ks != NoSymbol && detail >= 8)
             {
+                unsigned int evdev = detail - 8;
                 if (eventType == KeyPress)
-                    emit hook->keyPressed(detail, ks);
+                    emit hook->keyPressed(evdev, ks);
                 else
-                    emit hook->keyReleased(detail, ks);
+                    emit hook->keyReleased(evdev, ks);
             }
         }
         else if (eventType == ButtonPress || eventType == ButtonRelease)
