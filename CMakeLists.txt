@@ -131,7 +131,7 @@ elseif(WIN32)
         INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/packaging/windows"
         OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/packaging/windows/kk-nohboard.ico;${CMAKE_SOURCE_DIR}/packaging/windows/app.manifest")
 else()
-    list(APPEND KK_APP src/app/platform/linux.cpp)
+    list(APPEND KK_APP src/app/platform/linux.cpp src/app/platform/hyprland.cpp)
 endif()
 add_executable(kk-nohboard WIN32 MACOSX_BUNDLE ${KK_APP})
 target_link_libraries(kk-nohboard PRIVATE kk-core kk-input kk-imgui kk-assets)

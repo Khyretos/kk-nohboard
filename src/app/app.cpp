@@ -1,5 +1,7 @@
 #include "app.h"
+
 #include "assets.h"
+#include "platform/hyprland.h"
 #include "platform/platform.h"
 #include "ui.h"
 
@@ -30,6 +32,10 @@ bool isWayland() {
     const char* d = SDL_GetCurrentVideoDriver();
     return d && !std::strcmp(d, "wayland");
 }
+bool isX11() {
+    const char* d = SDL_GetCurrentVideoDriver();
+    return d && !std::strcmp(d, "x11");
+}
 SDL_HitTestResult SDLCALL dragAnywhere(SDL_Window*, const SDL_Point*, void*) {
     // The right button is for the panel; as part of a title bar it would open the window menu.
     return SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
@@ -42,6 +48,18 @@ void setIcon(SDL_Window* w) {
         SDL_DestroySurface(s);
     }
 }
+// Hyprland tells windows apart by their class. Other desktops look for the icon with it, so there
+// every window has the same one.
+struct WindowClass {
+#ifdef __linux__
+    explicit WindowClass(const char* name) {
+        if (hyprland::running()) SDL_SetHint(SDL_HINT_APP_ID, name);
+    }
+    ~WindowClass() { SDL_ResetHint(SDL_HINT_APP_ID); }
+#else
+    explicit WindowClass(const char*) {}
+#endif
+};
 } // namespace
 
 App::App(Options o)
@@ -64,6 +82,9 @@ App::App(Options o)
 }
 
 App::~App() {
+#ifdef __linux__
+    hyprland::stop();
+#endif
     input.stop();
     if (tray_) SDL_DestroyTray(tray_);
 }
@@ -292,7 +313,19 @@ void App::applyKeys() {
 
 // ---- windows ----
 
+void App::askDesktop() {
+#ifdef __linux__
+    if (!options.shot.empty() || !hyprland::running()) return;
+    hyprland::Rules r{settings.onTop, settings.clickThrough, settings.background == Settings::Transparent || !settings.frame, placingPrompts};
+    if (asked_ == r) return;
+    asked_ = r;
+    desktop = hyprland::apply(r) ? Desktop::Hyprland : Desktop::OldHyprland;
+#endif
+}
+
 void App::createBoard() {
+    askDesktop();
+    WindowClass name("kk-nohboard-keys");
     Surface::Options o;
     o.title = settings.windowTitle;
     o.flags = SDL_WINDOW_TRANSPARENT;
@@ -301,7 +334,8 @@ void App::createBoard() {
     o.w = std::max(1, doc.layout.width * settings.scale / 100), o.h = std::max(1, doc.layout.height * settings.scale / 100);
     board = std::make_unique<Surface>(o);
     setIcon(board->window);
-    SDL_SetWindowHitTest(board->window, dragAnywhere, nullptr);
+    // On X11 the program moves the window itself: not every desktop does it when a program asks.
+    if (!isX11()) SDL_SetWindowHitTest(board->window, dragAnywhere, nullptr);
     applyWindow();
     if (settings.hasPosition && onScreen(settings.x, settings.y, o.w, o.h)) SDL_SetWindowPosition(board->window, settings.x, settings.y);
     SDL_ShowWindow(board->window);
@@ -318,7 +352,13 @@ void App::applyWindow() {
     if (ow != bw || oh != bh) SDL_SetWindowSize(w, bw, bh);
     SDL_SetWindowTitle(w, settings.windowTitle.empty() ? "KK NohBoard" : settings.windowTitle.c_str());
     if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_BORDERLESS) == settings.frame) SDL_SetWindowBordered(w, settings.frame);
-    if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_ALWAYS_ON_TOP) != settings.onTop) SDL_SetWindowAlwaysOnTop(w, settings.onTop);
+    askDesktop();
+    if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_ALWAYS_ON_TOP) != settings.onTop) {
+        SDL_SetWindowAlwaysOnTop(w, settings.onTop);
+#ifdef __linux__
+        if (hyprland::running()) hyprland::pin(hyprland::kKeys, settings.onTop);
+#endif
+    }
     setClickThrough(w, settings.clickThrough);
     updateTray();
 }
@@ -357,6 +397,7 @@ void App::closePanel() {
 void App::createPrompts() {
     // Nothing manages this window on X11, so it stays above everything on every desktop.
     SDL_SetHint(SDL_HINT_X11_FORCE_OVERRIDE_REDIRECT, "1");
+    WindowClass name("kk-nohboard-prompts");
     Surface::Options o;
     o.title = "KK NohBoard - key prompts";
     o.flags = SDL_WINDOW_TRANSPARENT | SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP | SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_UTILITY;
@@ -375,6 +416,7 @@ void App::placePrompts() {
         updateTray();
         return;
     }
+    askDesktop();
     bool isNew = !promptWindow;
     if (isNew) createPrompts();
     SDL_Window* w = promptWindow->window;
@@ -639,6 +681,7 @@ void App::takeInput() {
 // ---- the loop ----
 
 void App::event(const SDL_Event& e) {
+    if (e.type == wakeEvent_ && e.user.code) return asked_.reset(), askDesktop();
     if (e.type == wakeEvent_) return takeInput();
     if (e.type == SDL_EVENT_QUIT) return quit();
     if (e.type == SDL_EVENT_KEYMAP_CHANGED) return detectKeyboard();
@@ -655,7 +698,18 @@ void App::event(const SDL_Event& e) {
         case SDL_EVENT_WINDOW_MOVED:
             if (!isWayland()) settings.x = e.window.data1, settings.y = e.window.data2, settings.hasPosition = true, settingsChanged();
             break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            if (e.button.button == SDL_BUTTON_LEFT && isX11()) hold_ = SDL_FPoint{e.button.x, e.button.y}, SDL_CaptureMouse(true);
+            break;
+        case SDL_EVENT_MOUSE_MOTION:
+            if (hold_) {
+                float mx = 0, my = 0;
+                SDL_GetGlobalMouseState(&mx, &my);
+                SDL_SetWindowPosition(board->window, int(mx - hold_->x), int(my - hold_->y));
+            }
+            break;
         case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (hold_ && e.button.button == SDL_BUTTON_LEFT) hold_.reset(), SDL_CaptureMouse(false);
             if (e.button.button == SDL_BUTTON_RIGHT) openPanel();
             break;
         case SDL_EVENT_WINDOW_EXPOSED:
@@ -689,6 +743,14 @@ int App::run() {
     createBoard();
     placePrompts();
     if (settings.firstRun || options.panel) openPanel();
+#ifdef __linux__
+    // Hyprland forgets the rules when its own settings change.
+    hyprland::onReload([](void* type) {
+        SDL_Event e{};
+        e.type = *static_cast<uint32_t*>(type), e.user.code = 1;
+        SDL_PushEvent(&e);
+    }, &wakeEvent_);
+#endif
     input.start();
 
     while (!quit_) {

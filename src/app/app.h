@@ -5,6 +5,7 @@
 #include "../core/state.h"
 #include "../input/input.h"
 #include "board.h"
+#include "platform/hyprland.h"
 #include "surface.h"
 
 #include <memory>
@@ -62,6 +63,7 @@ public:
     // ---- windows ----
     void openPanel();
     void closePanel();
+    enum class Desktop { Other, Hyprland, OldHyprland } desktop = Desktop::Other;
     void applyWindow(); // after a change of the settings of the keyboard window
     void applyPrompts() { promptsApply_ = true; } // done by the loop: a window can't be made while another is being drawn
     void applyTheme();
@@ -131,6 +133,9 @@ private:
     bool boardDirty_ = true, promptsDirty_ = false, quit_ = false, hotkeyHeld_ = false;
     bool promptsApply_ = false;
     std::optional<SDL_FPoint> grab_; // where the prompts are held while they are dragged
+    std::optional<SDL_FPoint> hold_; // and the keyboard
+    void askDesktop();               // tells Hyprland what the windows may do; nothing on other desktops
+    std::optional<hyprland::Rules> asked_;
     // Some Wayland desktops put a window in the wrong place until it has drawn a few times.
     int again_ = 0;
     uint64_t againAt_ = 0;

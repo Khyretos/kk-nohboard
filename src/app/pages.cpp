@@ -233,7 +233,7 @@ void pageLook(App& a) {
     if (nameDialog(a, "save style", "Name of the style", "Save", &saveName, nullptr, &everywhere) && a.saveStyleAs(saveName, everywhere)) a.say("Style saved.");
 
     label("Behind the keys");
-    if (segments("background", &a.settings.background, {"Style", "See-through", "Own"})) a.settingsChanged(), a.redraw();
+    if (segments("background", &a.settings.background, {"Style", "See-through", "Own"})) a.settingsChanged(), a.applyWindow();
     if (a.settings.background == Settings::FromStyle) {
         bool c = color("Background", &s.background);
         c |= pictureChoice(a, "backpicture", &s.backgroundImage);
@@ -301,7 +301,11 @@ void pageSettings(App& a) {
         row.card("Keyboard window", Icon::Window);
         window |= slider("Size", &s.scale, 25, 400, "%");
         window |= toggle("Title bar", &s.frame, "Without it, drag the keyboard itself.");
-        window |= toggle("Stay on top", &s.onTop, onTopNeedsHelp() ? "On Wayland your desktop decides this; see its window rules." : nullptr);
+        const char* top = a.desktop == App::Desktop::Hyprland      ? "Above full-screen programs too, on every workspace."
+                          : a.desktop == App::Desktop::OldHyprland ? "Needs Hyprland 0.55 with Lua settings, or your own window rule."
+                          : onTopNeedsHelp()                       ? "On Wayland your desktop decides this; see its window rules."
+                                                                   : nullptr;
+        window |= toggle("Stay on top", &s.onTop, top);
         window |= toggle("Clicks go through", &s.clickThrough, "The mouse works on what is behind the keyboard.");
         label("Name of the window");
         window |= input("title", &s.windowTitle, "KK NohBoard");

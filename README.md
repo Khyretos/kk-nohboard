@@ -53,13 +53,15 @@ Used the older version? Your keyboards, styles and settings are copied the first
 
 ### In OBS
 
-- **Linux:** add a *Window Capture* (Xcomposite, or PipeWire on Wayland) and pick KK NohBoard. Choose **Look > Behind the keys > See-through**.
+- **Linux:** add a *Window Capture (Xcomposite)* and pick KK NohBoard. This also works on Wayland. Choose **Look > Behind the keys > See-through**.
 - **Windows:** add a *Window Capture*, method *Windows 10 (1903 and up)*, and choose **See-through** in the same place.
 - Does your capture show black behind the keys? Choose **Own**, pick green, and add a *Colour Key* filter in OBS.
 
 ### Wayland
 
 KK NohBoard uses XWayland by default, because Wayland itself doesn't let a program stay on top or choose its own place. Do you want plain Wayland? Start it with `SDL_VIDEO_DRIVER=wayland` and let your desktop keep the window on top.
+
+**Hyprland** (0.55 or newer, with Lua settings) needs nothing from you. KK NohBoard asks it to keep the keyboard on top, to let clicks through and to leave out blur, shadow and border. It never changes your settings files. For your own window rules: the keyboard has the class `kk-nohboard-keys`, the key prompts `kk-nohboard-prompts`.
 
 ## Your files
 
