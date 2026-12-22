@@ -40,6 +40,7 @@ public:
     struct Options {
         std::string title;
         int w = 800, h = 600;
+        int x = SDL_WINDOWPOS_UNDEFINED, y = SDL_WINDOWPOS_UNDEFINED;
         SDL_WindowFlags flags = 0;
         bool events = false; // mouse and keyboard for ImGui; the keyboard window has no controls
         bool vsync = false;

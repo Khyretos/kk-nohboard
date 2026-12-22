@@ -137,7 +137,15 @@ void Images::clear() {
 }
 
 Surface::Surface(const Options& o) : events_(o.events) {
-    window = SDL_CreateWindow(o.title.c_str(), o.w, o.h, o.flags | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetStringProperty(p, SDL_PROP_WINDOW_CREATE_TITLE_STRING, o.title.c_str());
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_X_NUMBER, o.x);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_Y_NUMBER, o.y);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, o.w);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, o.h);
+    SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, Sint64(o.flags | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN));
+    window = SDL_CreateWindowWithProperties(p);
+    SDL_DestroyProperties(p);
     if (!window) throw std::runtime_error(std::string("Can't open a window: ") + SDL_GetError());
     // OpenGL is the one that keeps a see-through window see-through on Windows and Linux.
 #ifndef __APPLE__

@@ -118,7 +118,8 @@ private:
     void takeInput();
     void key(int code, bool down, uint64_t now);
     void createBoard();
-    void createPrompts();
+    void createPrompts(SDL_Rect place);
+    void settlePrompts();
     void placePrompts();
     void drawBoardWindow();
     void drawPrompts();
@@ -136,6 +137,10 @@ private:
     std::optional<SDL_FPoint> hold_; // and the keyboard
     void askDesktop();               // tells Hyprland what the windows may do; nothing on other desktops
     std::optional<hyprland::Rules> asked_;
+    bool pinned_ = false;
+    int settle_ = 0; // how often the place of new key prompts must still be confirmed
+    uint64_t settleAt_ = 0;
+    SDL_Point promptAt_{};
     // Some Wayland desktops put a window in the wrong place until it has drawn a few times.
     int again_ = 0;
     uint64_t againAt_ = 0;

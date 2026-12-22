@@ -331,6 +331,7 @@ void App::createBoard() {
     o.flags = SDL_WINDOW_TRANSPARENT;
     if (!settings.frame) o.flags |= SDL_WINDOW_BORDERLESS;
     if (settings.onTop) o.flags |= SDL_WINDOW_ALWAYS_ON_TOP;
+    pinned_ = settings.onTop;
     o.w = std::max(1, doc.layout.width * settings.scale / 100), o.h = std::max(1, doc.layout.height * settings.scale / 100);
     board = std::make_unique<Surface>(o);
     setIcon(board->window);
@@ -353,7 +354,9 @@ void App::applyWindow() {
     SDL_SetWindowTitle(w, settings.windowTitle.empty() ? "KK NohBoard" : settings.windowTitle.c_str());
     if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_BORDERLESS) == settings.frame) SDL_SetWindowBordered(w, settings.frame);
     askDesktop();
-    if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_ALWAYS_ON_TOP) != settings.onTop) {
+    // Not compared with the flag of the window: on Wayland SDL never changes it.
+    if (pinned_ != settings.onTop) {
+        pinned_ = settings.onTop;
         SDL_SetWindowAlwaysOnTop(w, settings.onTop);
 #ifdef __linux__
         if (hyprland::running()) hyprland::pin(hyprland::kKeys, settings.onTop);
@@ -394,14 +397,14 @@ void App::closePanel() {
     settingsChanged();
 }
 
-void App::createPrompts() {
+void App::createPrompts(SDL_Rect place) {
     // Nothing manages this window on X11, so it stays above everything on every desktop.
     SDL_SetHint(SDL_HINT_X11_FORCE_OVERRIDE_REDIRECT, "1");
     WindowClass name("kk-nohboard-prompts");
     Surface::Options o;
     o.title = "KK NohBoard - key prompts";
     o.flags = SDL_WINDOW_TRANSPARENT | SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP | SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_UTILITY;
-    o.w = 720, o.h = 240;
+    o.x = place.x, o.y = place.y, o.w = place.w, o.h = place.h;
     promptWindow = std::make_unique<Surface>(o);
     SDL_SetHint(SDL_HINT_X11_FORCE_OVERRIDE_REDIRECT, "0");
     ui::setup();
@@ -418,25 +421,42 @@ void App::placePrompts() {
     }
     askDesktop();
     bool isNew = !promptWindow;
-    if (isNew) createPrompts();
-    SDL_Window* w = promptWindow->window;
     SDL_Rect r{0, 0, 1280, 720};
     SDL_DisplayID screen = board ? SDL_GetDisplayForWindow(board->window) : 0;
     SDL_GetDisplayUsableBounds(screen ? screen : SDL_GetPrimaryDisplay(), &r);
-    float k = promptWindow->scale() * float(settings.promptSize);
+    Surface* on = promptWindow ? promptWindow.get() : board.get();
+    float k = (on ? on->scale() : 1) * float(settings.promptSize);
     int pw = int(settings.promptRow ? std::min(k * 6 * float(settings.promptLines) + k, float(r.w) * 0.96f) : std::min(k * 18, float(r.w) * 0.96f));
     int ph = int(k * 2.1f * float(settings.promptRow ? 1 : settings.promptLines) + k * 0.6f);
     ph = std::min(ph, r.h);
-    SDL_SetWindowSize(w, pw, ph);
     int edge = int(k * 0.4f), col = settings.promptPlace % 3, row = settings.promptPlace / 3;
     int x = r.x + (col == 0 ? edge : col == 1 ? (r.w - pw) / 2 : r.w - pw - edge), y = r.y + (row == 0 ? edge : row == 1 ? (r.h - ph) / 2 : r.h - ph - edge);
     if (settings.promptPlace == 9 && onScreen(settings.promptX, settings.promptY, pw, ph)) x = settings.promptX, y = settings.promptY;
     else if (settings.promptPlace == 9) x = r.x + (r.w - pw) / 2, y = r.y + r.h - ph - edge;
-    SDL_SetWindowPosition(w, x, y);
-    if (isNew) SDL_ShowWindow(w);
+    // A new window gets its size and place at once: moving it while it opens can get lost.
+    promptAt_ = {x, y};
+    if (isNew) createPrompts({x, y, pw, ph});
+    SDL_Window* w = promptWindow->window;
+    if (!isNew) SDL_SetWindowSize(w, pw, ph), SDL_SetWindowPosition(w, x, y);
+    if (isNew) {
+        SDL_ShowWindow(w);
+        settle_ = 3, settleAt_ = SDL_GetTicks() + 150;
+    }
     setClickThrough(w, !placingPrompts);
     promptsDirty_ = true;
     updateTray();
+}
+
+// Hyprland can miss where a window went while it opened. It only looks again when the window moves,
+// so it is moved a little and back. Nothing is drawn in it yet.
+void App::settlePrompts() {
+    --settle_, settleAt_ = SDL_GetTicks() + 300;
+    if (!promptWindow || grab_ || !isX11() || desktop == Desktop::Other) return;
+    SDL_Window* w = promptWindow->window;
+    SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y + 8);
+    SDL_SyncWindow(w);
+    SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y);
+    SDL_SyncWindow(w);
 }
 
 void App::applyTheme() {
@@ -724,10 +744,11 @@ void App::event(const SDL_Event& e) {
         case SDL_EVENT_MOUSE_BUTTON_DOWN: grab_ = SDL_FPoint{e.button.x, e.button.y}; break;
         case SDL_EVENT_MOUSE_BUTTON_UP: grab_.reset(); break;
         case SDL_EVENT_MOUSE_MOTION:
-            if (!grab_ || !placingPrompts) break;
+            if (!grab_ || !placingPrompts || isWayland()) break; // there a window can't choose its place
             SDL_GetGlobalMouseState(&mx, &my);
             settings.promptX = int(mx - grab_->x), settings.promptY = int(my - grab_->y), settings.promptPlace = 9;
-            SDL_SetWindowPosition(w, settings.promptX, settings.promptY);
+            promptAt_ = {settings.promptX, settings.promptY};
+            SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y);
             settingsChanged();
             break;
         case SDL_EVENT_WINDOW_EXPOSED:
@@ -759,6 +780,7 @@ int App::run() {
         int64_t wait = -1;
         auto within = [&](int64_t ms) { wait = wait < 0 ? std::max<int64_t>(ms, 0) : std::min(wait, std::max<int64_t>(ms, 0)); };
         if (boardDirty_ || promptsDirty_ || promptsApply_) within(0);
+        if (settle_ > 0) within(int64_t(settleAt_) - int64_t(now));
         if (again_ > 0) within(int64_t(againAt_) - int64_t(now));
         if (int t = state.nextTick(now); t >= 0) within(t);
         if (saveAt_) within(int64_t(saveAt_) - int64_t(now));
@@ -785,6 +807,7 @@ int App::run() {
         now = SDL_GetTicks();
         state.tick(now);
         if (size_t p = picture(); p != lastPicture_) lastPicture_ = p, boardDirty_ = true;
+        if (settle_ > 0 && now >= settleAt_) settlePrompts();
         if (again_ > 0 && now >= againAt_) --again_, againAt_ = now + 120, boardDirty_ = true;
         if (boardDirty_ && board->visible()) drawBoardWindow(), SDL_RenderPresent(board->renderer);
         boardDirty_ = false;
