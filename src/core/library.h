@@ -66,7 +66,7 @@ struct Settings {
     int background = FromStyle;
     Color ownColor{0, 255, 0};
     int scale = 100;
-    bool frame = true, onTop = true, clickThrough = false;
+    bool frame = false, onTop = true, clickThrough = false;
     int mousePointer = 0; // 0 dot, 1 arrow
     bool scrollCount = false;
     std::string theme = "kompas-dark"; // "own": made from these colours

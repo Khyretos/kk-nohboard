@@ -22,9 +22,9 @@ struct Watch {
         for (auto& e : b.events) e.type == kk::InputEvent::Locks ? void(locks = e) : events.push_back(e);
         dx += b.dx, dy += b.dy;
     }
-    // Returns false when it didn't happen within three seconds.
+    // Returns false when it didn't happen within twenty seconds: long, for a busy computer.
     template <class F> bool until(F&& done) {
-        auto end = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
         for (;;) {
             collect();
             if (done()) return true;

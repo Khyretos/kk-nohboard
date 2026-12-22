@@ -188,7 +188,9 @@ if(KK_TESTS AND KK_UI_TESTS)
     get_target_property(KK_IMGUI kk-imgui SOURCES)
     add_library(kk-imgui-test STATIC ${KK_IMGUI})
     target_include_directories(kk-imgui-test SYSTEM PUBLIC third_party/imgui)
-    target_compile_definitions(kk-imgui-test PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS IMGUI_ENABLE_TEST_ENGINE)
+    target_compile_definitions(kk-imgui-test PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS IMGUI_ENABLE_TEST_ENGINE
+        SDL_GetGlobalMouseState=kkTestMouse SDL_GetPerformanceCounter=kkTestCounter) # tests/ui-tests.cpp has its own
+    target_compile_definitions(kk-imgui-test PRIVATE SDL_RenderGeometryRaw=kkTestGeometry)
     target_link_libraries(kk-imgui-test PUBLIC ${KK_SDL})
     set(KK_APP_TEST ${KK_APP})
     list(FILTER KK_APP_TEST EXCLUDE REGEX "main\\.cpp$|\\.rc$")

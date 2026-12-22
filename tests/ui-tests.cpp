@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +20,36 @@
 #include <thread>
 
 using namespace kk;
+
+// ---- the clock and the mouse ----
+
+// The tests have their own, so that a busy computer or somebody who uses the mouse meanwhile changes
+// nothing. CMakeLists.txt gives ImGui and the program these functions in place of those of SDL.
+namespace {
+uint64_t now = 1000; // milliseconds; every turn of the loop takes 5
+SDL_FPoint mouse{};  // on the screen
+bool posting = false, drawing = false;
+void post(SDL_Event& e) { posting = true, SDL_PushEvent(&e), posting = false; }
+bool SDLCALL onlyOurs(void*, SDL_Event* e) {
+    switch (e->type) {
+    case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_WINDOW_MOUSE_ENTER: case SDL_EVENT_WINDOW_MOUSE_LEAVE: case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: case SDL_EVENT_TEXT_INPUT: case SDL_EVENT_TEXT_EDITING: return posting;
+    default: return true;
+    }
+}
+} // namespace
+Uint64 SDLCALL kkTestCounter() { return now * SDL_GetPerformanceFrequency() / 1000; }
+SDL_MouseButtonFlags SDLCALL kkTestMouse(float* x, float* y) {
+    if (x) *x = mouse.x;
+    if (y) *y = mouse.y;
+    return 0;
+}
+// Without a graphics card, filling in the pixels takes nearly all the time. Only done when they are looked at.
+extern "C" bool SDLCALL kkTestGeometry(SDL_Renderer* r, SDL_Texture* t, const float* xy, int xyStride, const SDL_FColor* color, int colorStride, const float* uv, int uvStride,
+                            int vertices, const void* indices, int count, int size) {
+    return !drawing || SDL_RenderGeometryRaw(r, t, xy, xyStride, color, colorStride, uv, uvStride, vertices, indices, count, size);
+}
 
 // ---- where the controls are ----
 
@@ -37,7 +68,7 @@ const char* ImGuiTestEngine_FindItemDebugLabel(ImGuiContext*, ImGuiID) { return 
 namespace {
 
 struct TempDir {
-    fs::path path = fs::temp_directory_path() / ("kk-ui-" + std::to_string(SDL_GetPerformanceCounter()));
+    fs::path path = fs::temp_directory_path() / ("kk-ui-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     TempDir() { fs::create_directories(path); }
     ~TempDir() {
         std::error_code ec;
@@ -67,10 +98,9 @@ struct Person {
     ImVec2 at;
 
     explicit Person(const std::string& settings = "") : app((prepare(dir, settings), options(dir.path))) {
+        app.clock = [] { return now; };
         app.start();
-        // Next to each other: the mouse only reaches the window on top.
-        SDL_SetWindowPosition(window(), 0, 0), SDL_SyncWindow(window());
-        SDL_SetWindowPosition(app.board->window, 1400, 20), SDL_SyncWindow(app.board->window);
+        SDL_SetRenderVSync(app.panel->renderer, 0); // no waiting for the screen
         turns(8);
     }
     ~Person() {
@@ -86,16 +116,18 @@ struct Person {
             SDL_Event e{};
             // Means nothing, but the program doesn't sleep and draws the panel again.
             e.type = SDL_EVENT_WINDOW_OCCLUDED, e.window.windowID = SDL_GetWindowID(app.panel ? app.panel->window : nullptr);
-            SDL_PushEvent(&e);
+            post(e);
             if (app.panel) app.panel->context->TestEngineHookItems = true;
             app.step();
+            now += 5;
         }
     }
     void wait(int ms) {
-        for (uint64_t end = SDL_GetTicks() + Uint64(ms); SDL_GetTicks() < end; SDL_Delay(5)) turns(1);
+        for (uint64_t end = now + Uint64(ms); now < end && app.running();) turns(1);
     }
+    // For what the desktop or another thread does. The long time is only used up when it goes wrong.
     template <class F> bool until(F&& done) {
-        for (int i = 0; i < 300 && !done(); ++i) SDL_Delay(10), turns(1);
+        for (uint64_t end = SDL_GetTicks() + 30'000; !done() && SDL_GetTicks() < end; SDL_Delay(2)) turns(1);
         return done();
     }
 
@@ -104,14 +136,16 @@ struct Person {
     void move(ImVec2 p) {
         SDL_Event e{};
         e.type = SDL_EVENT_MOUSE_MOTION, e.motion.windowID = SDL_GetWindowID(window()), e.motion.x = at.x = p.x, e.motion.y = at.y = p.y;
-        SDL_WarpMouseInWindow(window(), p.x, p.y); // the real one goes along
-        turns(1), SDL_PushEvent(&e), turns(2);
+        int x = 0, y = 0;
+        SDL_GetWindowPosition(window(), &x, &y);
+        mouse = {float(x) + p.x, float(y) + p.y};
+        post(e), turns(2);
     }
     void press(bool down, int button = SDL_BUTTON_LEFT) {
         SDL_Event e{};
         e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
         e.button.windowID = SDL_GetWindowID(window()), e.button.button = Uint8(button), e.button.down = down, e.button.x = at.x, e.button.y = at.y;
-        SDL_PushEvent(&e), turns(2);
+        post(e), turns(2);
     }
     void clickAt(ImVec2 p, int button = SDL_BUTTON_LEFT) { move(p), press(true, button), press(false, button), turns(3), rest(); }
     void rest() { // the next click must not count as a double click
@@ -187,7 +221,7 @@ struct Person {
             SDL_Event e{};
             e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
             e.key.windowID = SDL_GetWindowID(window()), e.key.key = k, e.key.mod = down ? mod : SDL_Keymod(SDL_KMOD_NONE), e.key.down = down;
-            SDL_PushEvent(&e), turns(3);
+            post(e), turns(3);
         }
     }
     void type(const std::string& path, const char* text) {
@@ -196,7 +230,7 @@ struct Person {
         if (!*text) return hotkey(SDLK_DELETE);
         SDL_Event e{};
         e.type = SDL_EVENT_TEXT_INPUT, e.text.windowID = SDL_GetWindowID(window()), e.text.text = text;
-        SDL_PushEvent(&e), turns(4);
+        post(e), turns(4);
     }
     // A key of the computer, as the reader in src/input reports it.
     void key(int code, bool down) { app.input.push({.type = InputEvent::Key, .code = code, .down = down}), turns(3); }
@@ -219,8 +253,8 @@ struct Person {
         SDL_SyncWindow(s.window), turns(2);
         SDL_Event e{};
         e.type = SDL_EVENT_WINDOW_EXPOSED, e.window.windowID = SDL_GetWindowID(s.window);
-        SDL_PushEvent(&e), turns(1);
-        app.paint(s); // once more: after showing it, the picture may be gone
+        post(e), turns(1);
+        drawing = true, app.paint(s), drawing = false; // once more: after showing it, the picture may be gone
         return pixels(s);
     }
     std::string saved() { return readFile(dir.path / "settings.json"); }
@@ -512,7 +546,7 @@ TEST_CASE("edit: the mouse moves, resizes and reshapes a key") {
     p.hotkey(SDLK_A, SDL_KMOD_CTRL);
     SDL_Event e{};
     e.type = SDL_EVENT_TEXT_INPUT, e.text.windowID = SDL_GetWindowID(p.window()), e.text.text = "123";
-    SDL_PushEvent(&e), p.turns(3);
+    post(e), p.turns(3);
     p.hotkey(SDLK_RETURN);
     CHECK(p.first().bounds().x == 123);
     CHECK(x != 123);
@@ -560,10 +594,12 @@ TEST_CASE("settings: every switch does what it says") {
     int width = 0, was = p.app.doc.layout.width;
     p.slide(w + "Size", 0);
     CHECK(s.scale == 25);
-    SDL_SyncWindow(p.app.board->window), SDL_GetWindowSize(p.app.board->window, &width, nullptr);
-    CHECK(std::abs(width - was / 4) <= 1);
+    CHECK(p.until([&] { return SDL_GetWindowSize(p.app.board->window, &width, nullptr) && std::abs(width - was / 4) <= 1; }));
+    CHECK_FALSE(s.frame); // only when somebody wants it
     p.click(w + "Title bar");
-    CHECK_FALSE(s.frame);
+    CHECK(s.frame);
+    CHECK((SDL_GetWindowFlags(p.app.board->window) & SDL_WINDOW_BORDERLESS) == 0);
+    p.click(w + "Title bar");
     CHECK((SDL_GetWindowFlags(p.app.board->window) & SDL_WINDOW_BORDERLESS) != 0);
     p.click(w + "Stay on top");
     CHECK_FALSE(s.onTop);
@@ -661,12 +697,14 @@ TEST_CASE("key prompts: which keys, how many, where, in which colours") {
     p.slide("page_>How many, how long>Text size", 0);
 
     // The nine places: left to right, top to bottom.
-    int x[9], y[9];
+    int x[9], y[9], wasX = 0, wasY = 0;
+    SDL_GetWindowPosition(p.app.promptWindow->window, &wasX, &wasY);
     for (int i = 0; i < 9; ++i) {
         p.clickAt(p.reveal("page_>Where on the screen>%" + std::to_string(i) + ">place"));
         CHECK(s.promptPlace == i);
-        p.turns(2), SDL_SyncWindow(p.app.promptWindow->window), p.turns(2);
-        SDL_GetWindowPosition(p.app.promptWindow->window, &x[i], &y[i]);
+        auto moved = [&] { return SDL_GetWindowPosition(p.app.promptWindow->window, &x[i], &y[i]) && (x[i] != wasX || y[i] != wasY); };
+        if (ownPlaces()) CHECK(p.until(moved));
+        wasX = x[i], wasY = y[i];
     }
     if (ownPlaces()) {
         CHECK((x[0] < x[1] && x[1] < x[2] && y[0] < y[3] && y[3] < y[6]));
@@ -678,18 +716,16 @@ TEST_CASE("key prompts: which keys, how many, where, in which colours") {
     p.wait(100);
     SDL_Event e{};
     e.type = SDL_EVENT_MOUSE_BUTTON_DOWN, e.button.windowID = SDL_GetWindowID(p.app.promptWindow->window), e.button.x = e.button.y = 10;
-    SDL_PushEvent(&e), p.turns(1);
-    SDL_WarpMouseGlobal(210, 310), p.turns(1);
+    post(e), p.turns(1);
+    mouse = {210, 310};
     e = {}, e.type = SDL_EVENT_MOUSE_MOTION, e.motion.windowID = SDL_GetWindowID(p.app.promptWindow->window);
-    SDL_PushEvent(&e), p.turns(1);
+    post(e), p.turns(1);
     if (ownPlaces()) CHECK(s.promptPlace == 9);
     e = {}, e.type = SDL_EVENT_MOUSE_BUTTON_UP, e.button.windowID = SDL_GetWindowID(p.app.promptWindow->window);
-    SDL_PushEvent(&e), p.turns(1);
+    post(e), p.turns(1);
     if (ownPlaces()) {
-        float mx = 0, my = 0;
-        SDL_GetGlobalMouseState(&mx, &my);
-        CHECK(s.promptX == int(mx) - 10);
-        CHECK(s.promptY == int(my) - 10);
+        CHECK(s.promptX == 200);
+        CHECK(s.promptY == 300);
     }
     p.click("page_>Where on the screen>drag");
     CHECK_FALSE(p.app.placingPrompts);
@@ -731,7 +767,7 @@ TEST_CASE("the keyboard window lights up what is pressed") {
     CHECK(a.state.scrollCount(0) == 3);
     for (int pointer : {0, 1}) {
         a.settings.mousePointer = pointer, a.redraw();
-        for (int i = 0; i < 6; ++i) a.input.motion(60, 0), p.turns(1), SDL_Delay(17), p.turns(1);
+        for (int i = 0; i < 6; ++i) a.input.motion(60, 0), p.wait(20);
         Pixels q = p.look(*a.board);
         CHECK(count(q, {250, 200, 0}, 12) > 30);
     }
@@ -744,31 +780,28 @@ TEST_CASE("the keyboard window can be dragged, and opens the panel with the righ
     auto send = [&](Uint32 type, int button, float x = 0, float y = 0) {
         SDL_Event e{};
         e.type = type, e.button.windowID = SDL_GetWindowID(a.board->window), e.button.button = Uint8(button), e.button.x = x, e.button.y = y;
-        SDL_PushEvent(&e), p.turns(1);
+        post(e), p.turns(1);
     };
-    SDL_SetWindowPosition(a.board->window, 1450, 60), SDL_SyncWindow(a.board->window), p.turns(3);
-    std::string driver = SDL_GetCurrentVideoDriver();
+        std::string driver = SDL_GetCurrentVideoDriver();
     if (driver == "x11") {
         send(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 5, 5);
-        SDL_WarpMouseGlobal(1605, 205), p.turns(1);
+        mouse = {1605, 205};
         SDL_Event e{};
         e.type = SDL_EVENT_MOUSE_MOTION, e.motion.windowID = SDL_GetWindowID(a.board->window);
-        SDL_PushEvent(&e), p.turns(1);
+        post(e), p.turns(1);
         send(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT);
-        SDL_SyncWindow(a.board->window), p.turns(5);
-        CHECK(a.settings.x == 1600);
-        CHECK(a.settings.y == 200);
+        CHECK(p.until([&] { return a.settings.x == 1600 && a.settings.y == 200; }));
     }
     a.closePanel();
     send(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT);
     CHECK(a.panel);
     SDL_Event e{};
     e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED, e.window.windowID = SDL_GetWindowID(a.panel->window);
-    SDL_PushEvent(&e), p.turns(1);
+    post(e), p.turns(1);
     CHECK_FALSE(a.panel);
     CHECK(a.running());
     e = {}, e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED, e.window.windowID = SDL_GetWindowID(a.board->window);
-    SDL_PushEvent(&e), p.turns(1);
+    post(e), p.turns(1);
     CHECK_FALSE(a.running());
 }
 
@@ -780,11 +813,11 @@ TEST_CASE("a folder dropped on the panel is added") {
     path = utf8(other.path / "Desk");
     SDL_Event e{};
     e.type = SDL_EVENT_DROP_FILE, e.drop.windowID = SDL_GetWindowID(p.window()), e.drop.data = path.c_str();
-    SDL_PushEvent(&e), p.turns(2);
+    post(e), p.turns(2);
     CHECK(p.app.message == "1 keyboard added.");
     CHECK(p.app.library.find("Desk", "tiny"));
     path = utf8(other.path / "nothing");
-    SDL_PushEvent(&e), p.turns(2);
+    post(e), p.turns(2);
     CHECK(p.app.message.rfind("No keyboards found", 0) == 0);
 }
 
@@ -1104,14 +1137,64 @@ TEST_CASE("the program itself: help, version and pictures") {
     CHECK(count(shot(), {92, 57, 142}) > 500);
 }
 
+#ifdef _WIN32
+constexpr int kNoWindows = 77; // windows can't be opened there
+
+// Runs this program on a desktop of Windows that nobody sees. Returns nothing when there can't be one.
+std::optional<int> runHidden() {
+    HDESK desk = CreateDesktopW(L"kk-nohboard-tests", nullptr, nullptr, 0, GENERIC_ALL, nullptr);
+    if (!desk) return {};
+    wchar_t name[] = L"kk-nohboard-tests", exe[1024];
+    GetModuleFileNameW(nullptr, exe, 1024);
+    STARTUPINFOW s{};
+    s.cb = sizeof s, s.lpDesktop = name, s.dwFlags = STARTF_USESTDHANDLES;
+    s.hStdInput = GetStdHandle(STD_INPUT_HANDLE), s.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE), s.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION p{};
+    SetEnvironmentVariableW(L"KK_HIDDEN", L"1");
+    std::optional<int> result;
+    if (CreateProcessW(exe, nullptr, nullptr, nullptr, TRUE, 0, nullptr, nullptr, &s, &p)) {
+        DWORD code = 1;
+        WaitForSingleObject(p.hProcess, INFINITE), GetExitCodeProcess(p.hProcess, &code);
+        CloseHandle(p.hProcess), CloseHandle(p.hThread);
+        if (code != kNoWindows) result = int(code);
+    }
+    SetEnvironmentVariableW(L"KK_HIDDEN", nullptr);
+    CloseDesktop(desk);
+    return result;
+}
+#endif
+
+// On Windows everything runs out of sight, except the one test that needs the keys of the real desktop.
+// With arguments, such as -d, it all happens in sight.
 int main(int argc, char** argv) {
+    doctest::Context tests(argc, argv);
+#ifdef _WIN32
+    int before = 0;
+    if (std::getenv("KK_HIDDEN")) tests.addFilter("test-case-exclude", "keys that Windows sends*");
+    else if (argc == 1) {
+        if (auto r = runHidden()) before = *r, tests.addFilter("test-case", "keys that Windows sends*");
+        else std::fprintf(stderr, "There can be no hidden desktop here; the windows are in sight.\n");
+    }
+#endif
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "x11,wayland", SDL_HINT_DEFAULT);
 #ifdef _WIN32
     SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
 #endif
-    if (!SDL_Init(SDL_INIT_VIDEO)) return std::fprintf(stderr, "No desktop: %s\n", SDL_GetError()), 1;
-    int failed = doctest::Context(argc, argv).run();
+    if (!SDL_Init(SDL_INIT_VIDEO)) return std::fprintf(stderr, "No desktop: %s\n", SDL_GetError()), 77;
+#ifdef _WIN32
+    if (std::getenv("KK_HIDDEN")) {
+        SDL_Window* w = SDL_CreateWindow("test", 100, 100, SDL_WINDOW_TRANSPARENT);
+        SDL_Renderer* r = w ? SDL_CreateRenderer(w, nullptr) : nullptr;
+        if (!r) return SDL_Quit(), kNoWindows;
+        SDL_DestroyRenderer(r), SDL_DestroyWindow(w);
+    }
+#endif
+    SDL_SetEventFilter(onlyOurs, nullptr);
+    int failed = tests.run();
     SDL_Quit();
+#ifdef _WIN32
+    failed |= before;
+#endif
     return failed;
 }

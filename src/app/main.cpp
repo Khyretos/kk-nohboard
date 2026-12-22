@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
     SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1"); // logging out must not wait for a question
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
+    SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1"); // SDL would hold it off, which also wakes a dark screen
 #ifdef __linux__
     // Wayland doesn't let a program place its own windows or keep them on top, and that is what this
     // one is for. X11 programs may, also on a Wayland desktop. SDL_VIDEO_DRIVER=wayland changes it.
@@ -51,7 +52,6 @@ int main(int argc, char** argv) {
         return 1;
     }
     kk::endWithDesktop();
-    SDL_EnableScreenSaver();
     int code = 1;
     try {
         code = kk::App(std::move(o)).run();

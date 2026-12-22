@@ -8,6 +8,7 @@
 #include "platform/hyprland.h"
 #include "surface.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>

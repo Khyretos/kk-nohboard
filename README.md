@@ -83,7 +83,7 @@ Without Docker you need CMake 3.22, Ninja and GCC 11 or Clang 14 (on Windows: Mi
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
 ```
 
-The tests open the program on your screen and use it. `packaging/build.sh test` does that on a hidden one, and fails when the tests go through less than 85% of the code (now 96%).
+The tests open the program and use it, on Windows on a desktop you don't see and on Linux on your screen (`tests/desktop.sh ctest --test-dir build` hides them there too). `packaging/build.sh test` does it all in Docker, and fails when the tests go through less than 85% of the code (now 96%).
 
 | Folder | What is in it |
 |---|---|
