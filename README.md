@@ -1,10 +1,19 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/banner-dark.png">
+    <img src="docs/branding/banner-light.png" alt="NohBoard Qt: Show every key you press." width="100%">
+  </picture>
+</p>
+
+NohBoard Qt shows your keys and mouse on stream. It is a rewrite in Qt that runs on Linux, macOS and Windows.
+
+> **Our own version.** Kreative Kompas maintains this version of [NohBoard](https://github.com/ThoNohT/NohBoard) by ThoNohT. All credit for the original goes to its makers.
+
 # ⚠️ **AI ALERT**
 
 As a software developer with limited C++ expertise, I directed the development of **Nohboard QT** by iteratively prompting AI language models (Claude and DeepSeek) to generate the majority of the code. Through systematic debugging, precise requirements, and continuous validation of the AI's output, I guided the project from concept to a fully functional streaming application. This process demonstrates my ability to leverage AI tools effectively while retaining full ownership of problem‑solving and architectural decisions.
 
 # NohBoard Qt – Cross‑Platform Keyboard Visualizer
-
-![alt text](./nohboard.png)
 
 NohBoard Qt is a modern rewrite of the original [NohBoard](https://github.com/ThoNohT/NohBoard) keyboard visualizer. It displays your keystrokes, mouse clicks, and mouse movements in a customizable on‑screen overlay.  
 Built with **Qt6** and **C++17**, it runs on **Linux** (X11/Wayland), **Windows**, and **macOS**.
