@@ -36,6 +36,8 @@ struct Thumb {
 };
 Thumb& thumb(App& a, const Entry& e) {
     static std::map<std::string, Thumb> cache;
+    static int saves = 0;
+    if (saves != a.saves) cache.clear(), saves = a.saves;
     std::string key = e.category + "/" + e.name;
     auto it = cache.find(key);
     if (it != cache.end()) return it->second;

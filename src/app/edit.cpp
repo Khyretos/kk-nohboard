@@ -84,7 +84,8 @@ void duplicate(App& a, Element e) {
 void remove(App& a) {
     int id = a.selected;
     std::erase_if(a.doc.layout.elements, [&](auto& e) { return e.id == id; });
-    bool style = a.doc.style.keys.erase(id) + a.doc.style.mice.erase(id) > 0;
+    // A style for every keyboard may have it for a key of another one.
+    bool style = !a.doc.globalStyle && a.doc.style.keys.erase(id) + a.doc.style.mice.erase(id) > 0;
     a.selected = -1;
     a.touched(true, style);
 }

@@ -35,6 +35,12 @@ std::vector<std::string> stylesIn(const fs::path& dir) {
     std::sort(out.begin(), out.end(), byName);
     return out;
 }
+// The folders with styles for every keyboard and with pictures.
+bool reserved(std::string category, std::string keyboard) {
+    for (auto* s : {&category, &keyboard})
+        for (auto& c : *s) c = char(std::tolower((unsigned char)c));
+    return category == "global" || keyboard == "images";
+}
 } // namespace
 
 void Library::scan() {
@@ -77,7 +83,7 @@ fs::path Library::styleFile(const std::string& c, const std::string& n, const st
 bool Library::taken(const std::string& c, const std::string& n) const {
     std::error_code ec, ec2;
     fs::path dir = layoutFile(c, n).parent_path();
-    return fs::exists(dir, ec) && !(fs::is_directory(dir, ec) && fs::is_empty(dir, ec2));
+    return reserved(c, n) || (fs::exists(dir, ec) && !(fs::is_directory(dir, ec) && fs::is_empty(dir, ec2)));
 }
 bool Library::styleTaken(const std::string& c, const std::string& n, const std::string& s, bool global) const {
     std::error_code ec;
@@ -89,18 +95,71 @@ std::string Library::freeStyle(const std::string& c, const std::string& n, const
     return s;
 }
 
+namespace {
+bool sameFile(const fs::path& a, const fs::path& b) {
+    try {
+        return readFile(a) == readFile(b);
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+// "name", or "name 2" and so on: the first that isn't there yet or that is the same already.
+template <class F> std::string freeName(const std::string& name, F&& fits) {
+    std::string s = name;
+    for (int i = 2; !fits(s); ++i) s = name + " " + std::to_string(i);
+    return s;
+}
+void copyNew(const fs::path& from, const fs::path& to) {
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    fs::copy(from, to, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+}
+// Styles that have the name of another one get a new name; of other files the ones here stay.
+void addFolder(const fs::path& from, const fs::path& to) {
+    std::error_code ec;
+    for (auto& f : fs::directory_iterator(from, ec)) {
+        fs::path name = f.path().filename();
+        if (name.extension() == ".style")
+            name = fromUtf8(freeName(utf8(name.stem()), [&](auto& n) {
+                fs::path p = to / fromUtf8(n + ".style");
+                return !fs::exists(p, ec) || sameFile(f.path(), p);
+            }) + ".style");
+        copyNew(f.path(), to / name);
+    }
+}
+bool samePictures(const fs::path& from, const fs::path& to) {
+    std::error_code ec, ec2;
+    for (auto& f : fs::recursive_directory_iterator(from, ec)) {
+        fs::path p = to / f.path().lexically_relative(from);
+        if (f.is_regular_file(ec2) && fs::exists(p, ec2) && !sameFile(f.path(), p)) return false;
+    }
+    return true;
+}
+} // namespace
+
+std::string addPicture(const fs::path& picture, const fs::path& folder) {
+    std::error_code ec;
+    std::string end = utf8(picture.extension());
+    std::string name = freeName(utf8(picture.stem()), [&](auto& n) {
+        fs::path p = folder / fromUtf8(n + end);
+        return !fs::exists(p, ec) || sameFile(picture, p);
+    }) + end;
+    copyNew(picture, folder / fromUtf8(name));
+    return name;
+}
+
 int Library::import(const fs::path& from) {
     std::error_code ec;
     int n = 0;
-    auto copy = [&](const fs::path& src, const fs::path& dst) {
-        fs::create_directories(dst.parent_path(), ec);
-        fs::copy(src, dst, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
-    };
     auto name = [](const fs::path& p) { return fileName(utf8(p.filename())); };
     fs::path src = fs::weakly_canonical(from, ec);
     if (fs::is_regular_file(src, ec)) src = src.parent_path();
     if (fs::is_directory(src / "keyboards", ec)) src /= "keyboards";
 
+    // Pictures are shared by a whole folder, so other pictures with the same names need another folder.
+    auto folder = [&](const fs::path& cat) {
+        return freeName(name(cat), [&](auto& s) { return !reserved(s, "") && samePictures(cat / "images", root_ / fromUtf8(s) / "images"); });
+    };
     auto keyboard = [&](const fs::path& kb, const std::string& cat) {
         if (!fs::exists(kb / "keyboard.json", ec)) return;
         try {
@@ -108,25 +167,29 @@ int Library::import(const fs::path& from) {
         } catch (const std::exception&) {
             return;
         }
-        copy(kb, root_ / fromUtf8(cat) / fromUtf8(name(kb)));
+        std::string to = freeName(name(kb), [&](auto& s) {
+            fs::path there = layoutFile(cat, s);
+            return !reserved(cat, s) && (!fs::exists(there, ec) || sameFile(kb / "keyboard.json", there));
+        });
+        addFolder(kb, root_ / fromUtf8(cat) / fromUtf8(to));
         ++n;
     };
     auto category = [&](const fs::path& cat) {
         int before = n;
-        for (auto& kb : fs::directory_iterator(cat, ec)) keyboard(kb.path(), name(cat));
-        if (n > before && fs::is_directory(cat / "images", ec)) copy(cat / "images", root_ / fromUtf8(name(cat)) / "images");
+        std::string to = folder(cat);
+        for (auto& kb : fs::directory_iterator(cat, ec)) keyboard(kb.path(), to);
+        if (n > before && fs::is_directory(cat / "images", ec)) copyNew(cat / "images", root_ / fromUtf8(to) / "images");
     };
     if (fs::exists(src / "keyboard.json", ec)) {
-        std::string cat = name(src.parent_path());
+        std::string cat = folder(src.parent_path());
         keyboard(src, cat);
-        if (n && fs::is_directory(src.parent_path() / "images", ec))
-            copy(src.parent_path() / "images", root_ / fromUtf8(cat) / "images");
+        if (n && fs::is_directory(src.parent_path() / "images", ec)) copyNew(src.parent_path() / "images", root_ / fromUtf8(cat) / "images");
     } else {
         category(src);
         if (!n) {
             for (auto& cat : fs::directory_iterator(src, ec))
-                if (cat.is_directory(ec)) category(cat.path());
-            if (n && fs::is_directory(src / "global", ec)) copy(src / "global", root_ / "global");
+                if (cat.is_directory(ec) && name(cat.path()) != "global") category(cat.path());
+            if (n && fs::is_directory(src / "global", ec)) addFolder(src / "global", root_ / "global");
         }
     }
     scan();
@@ -153,7 +216,8 @@ std::string fileName(const std::string& wanted) {
     while (!s.empty() && s.front() == ' ') s.erase(0, 1);
     std::string up = s.substr(0, s.find('.'));
     for (auto& c : up) c = char(std::toupper((unsigned char)c));
-    static const std::set<std::string> reserved{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "LPT1", "LPT2", "LPT3"};
+    static const std::set<std::string> reserved{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+                                             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"};
     if (reserved.contains(up)) s += "_";
     return s;
 }
@@ -279,7 +343,7 @@ std::string Settings::dump() const {
     Json j;
     fields(*this, [&](const char* k, auto& v) { j[k] = v; });
     for (auto& [k, v] : extra.items()) j[k] = v;
-    return j.dump(2);
+    return j.dump(2, ' ', false, Json::error_handler_t::replace);
 }
 
 } // namespace kk

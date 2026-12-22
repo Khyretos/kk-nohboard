@@ -34,6 +34,7 @@ public:
     fs::path styleFile(const std::string& category, const std::string& name, const std::string& style, bool global) const;
 
     // Puts a folder from somewhere else in the library. Returns how many keyboards were found.
+    // What is here stays: something else with the same name gets a number behind it.
     int import(const fs::path& from);
 
 private:
@@ -47,6 +48,10 @@ fs::path findImage(const fs::path& root, const std::string& category, const std:
 
 // A name that is safe as a file or folder name on every system.
 std::string fileName(const std::string& wanted);
+
+// Copies a picture into a folder. Returns the name it has there: another one when there is a different
+// picture with that name.
+std::string addPicture(const fs::path& picture, const fs::path& folder);
 
 // Unpacks the keyboards that come with the program. Files that are already there are never touched.
 int unpackMissing(const unsigned char* tgz, size_t size, const fs::path& to);

@@ -179,7 +179,7 @@ Element element(const Json& o) {
             if (p.is_object()) e.outline.push_back(point(p));
     if (auto c = o.find("KeyCodes"); c != o.end() && c->is_array())
         for (auto& k : *c)
-            if (k.is_number()) e.codes.push_back(int(k.get<double>()));
+            if (k.is_number()) e.codes.push_back(int(std::clamp(k.get<double>(), -1e6, 1e6)));
     e.text = str(o, "Text");
     e.shiftText = o.contains("ShiftText") ? str(o, "ShiftText") : e.text;
     e.changeOnCaps = flag(o, "ChangeOnCaps", true);
@@ -249,6 +249,9 @@ void append(Json& to, const Json& extra) {
         if (!to.contains(k)) to[k] = v;
 }
 
+// A file name on Linux can hold bytes that aren't text; that must not stop the rest from being saved.
+std::string text(const Json& j) { return j.dump(2, ' ', false, Json::error_handler_t::replace); }
+
 Json json(const Look& l) {
     Json f = {{"FontFamily", l.font.family}, {"Size", std::round(double(l.font.size) * 1e4) / 1e4}, {"Style", l.font.style}};
     append(f, l.font.extra);
@@ -284,11 +287,15 @@ Layout parseLayout(const std::string& text) {
     l.width = std::clamp(num(j, "Width", 800), 1, 10000);
     l.height = std::clamp(num(j, "Height", 300), 1, 10000);
     std::set<int> seen;
+    std::vector<size_t> again;
     for (auto& o : j["Elements"]) {
         if (!o.is_object()) continue;
         Element e = element(o);
-        if (seen.insert(e.id).second) l.elements.push_back(std::move(e));
+        // Made by hand: two with the same number, or none. All of them stay.
+        if (e.id == -1 || !seen.insert(e.id).second) again.push_back(l.elements.size());
+        l.elements.push_back(std::move(e));
     }
+    for (size_t i : again) l.elements[i].id = l.nextId();
     l.extra = without(j, {"Version", "Width", "Height", "Elements"});
     return l;
 }
@@ -323,7 +330,7 @@ std::string dump(const Layout& l) {
         j["Elements"].push_back(std::move(o));
     }
     append(j, l.extra);
-    return j.dump(2);
+    return text(j);
 }
 
 Style parseStyle(const std::string& text) {
@@ -378,7 +385,7 @@ std::string dump(const Style& s) {
         j["ElementStyles"].push_back({{"Key", id}, {"Value", v}});
     }
     append(j, s.extra);
-    return j.dump(2);
+    return text(j);
 }
 
 // ---- files ----
@@ -401,7 +408,12 @@ void writeFile(const fs::path& p, const std::string& data) {
         f.flush();
         if (!f) throw std::runtime_error("Can't write " + utf8(p));
     }
-    fs::rename(tmp, p);
+    std::error_code ec, ignored;
+    fs::rename(tmp, p, ec);
+    if (ec) {
+        fs::remove(tmp, ignored);
+        throw std::runtime_error("Can't write " + utf8(p));
+    }
 }
 
 std::string utf8(const fs::path& p) {

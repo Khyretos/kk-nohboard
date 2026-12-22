@@ -79,6 +79,7 @@ public:
     void say(std::string message);
     void redraw() { boardDirty_ = true; }
 
+    int saves = 0; // so that the small pictures of the keyboards are made again
     Settings settings;
     Library library;
     State state;

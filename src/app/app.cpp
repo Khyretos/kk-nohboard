@@ -95,7 +95,10 @@ void App::firstRun() {
     fs::path data = library.root().parent_path(), file = data / "settings.json";
     std::error_code ec;
     if (fs::exists(file, ec)) {
-        settings = Settings::parse(readFile(file));
+        std::string text = readFile(file);
+        settings = Settings::parse(text);
+        // Damaged, for example by a full disk: the program starts with new ones, the old ones stay to look at.
+        if (!Json::parse(text, nullptr, false).is_object()) fs::copy_file(file, data / "settings-damaged.json", fs::copy_options::overwrite_existing, ec);
     } else if (options.data.empty()) {
         for (auto& old : oldDataDirs()) {
             if (!fs::exists(old / "NohBoard.json", ec) && !fs::is_directory(old / "keyboards", ec)) continue;
@@ -157,10 +160,11 @@ bool App::loadStyle(const std::string& name, bool global) {
 }
 
 bool App::saveLayout() {
+    if (doc.keyboard.empty()) return say("No keyboard is open. Choose one on the page Layouts."), false;
     try {
         std::string text = dump(doc.layout);
         writeFile(library.layoutFile(doc.category, doc.keyboard), text);
-        savedLayout_ = std::move(text);
+        savedLayout_ = std::move(text), ++saves;
     } catch (const std::exception& e) {
         say(e.what());
         return false;
@@ -173,23 +177,20 @@ bool App::saveLayoutAs(const std::string& category, const std::string& name) {
     std::string cat = fileName(category), nam = fileName(name);
     if (cat.empty() || nam.empty()) return say("Give the keyboard a name and a folder."), false;
     if (library.taken(cat, nam) && (cat != doc.category || nam != doc.keyboard)) return say("That name is already used in this folder."), false;
-    // Pictures are kept per folder, so the ones in use go along.
-    std::vector<std::string> images{doc.style.backgroundImage, doc.style.loose.image, doc.style.pressed.image};
-    for (auto& [id, k] : doc.style.keys) {
-        if (k.loose) images.push_back(k.loose->image);
-        if (k.pressed) images.push_back(k.pressed->image);
-    }
-    std::error_code ec;
-    for (auto& i : images) {
-        fs::path from = findImage(library.root(), doc.category, doc.keyboard, i);
-        if (from.empty() || !findImage(library.root(), cat, nam, i).empty()) continue;
-        fs::path to = library.root() / fromUtf8(cat) / "images" / from.filename();
-        fs::create_directories(to.parent_path(), ec);
-        fs::copy_file(from, to, ec);
-    }
     std::string oldCategory = doc.category, oldKeyboard = doc.keyboard;
     doc.category = cat, doc.keyboard = nam;
     if (!saveLayout()) return doc.category = oldCategory, doc.keyboard = oldKeyboard, false;
+    // Pictures are kept per folder, so the ones in use go along.
+    std::vector<std::string*> images{&doc.style.backgroundImage, &doc.style.loose.image, &doc.style.pressed.image};
+    for (auto& [id, k] : doc.style.keys)
+        for (auto* l : {&k.loose, &k.pressed})
+            if (*l) images.push_back(&(*l)->image);
+    for (auto* i : images) {
+        fs::path from = findImage(library.root(), oldCategory, oldKeyboard, *i);
+        if (cat == oldCategory || from.empty() || from.lexically_relative(library.root() / fromUtf8(oldCategory)).string().starts_with("..")) continue;
+        std::string there = addPicture(from, library.root() / fromUtf8(cat) / "images");
+        if (!doc.globalStyle && there != utf8(from.filename())) *i = there;
+    }
     library.scan();
     settings.category = cat, settings.keyboard = nam;
     settingsChanged();
@@ -200,11 +201,12 @@ bool App::saveLayoutAs(const std::string& category, const std::string& name) {
 }
 
 bool App::saveStyle() {
+    if (doc.keyboard.empty()) return say("No keyboard is open. Choose one on the page Layouts."), false;
     if (doc.styleName.empty()) return saveStyleAs(library.freeStyle(doc.category, doc.keyboard, "my style"), false);
     try {
         std::string text = dump(doc.style);
         writeFile(library.styleFile(doc.category, doc.keyboard, doc.styleName, doc.globalStyle), text);
-        savedStyle_ = std::move(text);
+        savedStyle_ = std::move(text), ++saves;
     } catch (const std::exception& e) {
         say(e.what());
         return false;

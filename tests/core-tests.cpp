@@ -272,6 +272,65 @@ TEST_CASE("import finds keyboards at every depth") {
     CHECK(Library(d.path).import(bundled / "khyretos") >= 1);
 }
 
+TEST_CASE("import never replaces or hides what has the same name") {
+    TempDir from, to;
+    std::string one = readFile(bundled / "Normal/us_qwerty/keyboard.json"), other = readFile(bundled / "khyretos/sofle-left/keyboard.json");
+    fs::path pack = from.path / "keyboards";
+    writeFile(pack / "Desk/k/keyboard.json", one), writeFile(pack / "Desk/k/s.style", dump(Style::standard()));
+    writeFile(pack / "global/g.style", "a"), writeFile(pack / "Desk/images/p.png", "a");
+    Library lib(to.path);
+    auto count = [&] {
+        int n = 0;
+        for (auto& f : fs::recursive_directory_iterator(to.path)) n += f.is_regular_file();
+        return n;
+    };
+    CHECK(lib.import(from.path) == 1);
+    CHECK(count() == 4);
+    CHECK(lib.import(from.path) == 1); // the same again adds nothing
+    CHECK(count() == 4);
+
+    writeFile(pack / "Desk/k/s.style", "b"), writeFile(pack / "global/g.style", "b");
+    CHECK(lib.import(from.path) == 1);
+    CHECK(lib.find("Desk", "k")->styles == std::vector<std::string>{"s", "s 2"});
+    CHECK(readFile(lib.styleFile("Desk", "k", "s", false)) == dump(Style::standard()));
+    CHECK(lib.globalStyles() == std::vector<std::string>{"g", "g 2"});
+
+    writeFile(pack / "Desk/k/keyboard.json", other);
+    CHECK(lib.import(from.path) == 1);
+    CHECK(readFile(lib.layoutFile("Desk", "k")) == one);
+    CHECK(readFile(lib.layoutFile("Desk", "k 2")) == other);
+
+    // Another picture with the same name: the keyboard keeps its own.
+    writeFile(pack / "Desk/images/p.png", "b");
+    CHECK(lib.import(from.path) == 1);
+    CHECK(readFile(findImage(to.path, "Desk", "k", "p.png")) == "a");
+    CHECK(readFile(findImage(to.path, "Desk 2", "k", "p.png")) == "b");
+
+    // Names that the library itself uses.
+    CHECK(lib.taken("Global", "x"));
+    CHECK(lib.taken("Desk", "images"));
+    CHECK_FALSE(lib.taken("Desk", "new"));
+    writeFile(from.path / "global/k/keyboard.json", one);
+    CHECK(lib.import(from.path / "global" / "k") == 1);
+    CHECK(lib.find("global 2", "k"));
+}
+
+TEST_CASE("keys with the same number, or without one, all stay") {
+    Layout l = parseLayout(R"({"Elements":[{"Id":3,"KeyCodes":[65]},{"Id":3,"KeyCodes":[66]},{"KeyCodes":[67]},{"KeyCodes":[1e300]}]})");
+    REQUIRE(l.elements.size() == 4);
+    CHECK(l.elements[0].id == 3);
+    CHECK(l.elements[1].id == 4);
+    CHECK(l.elements[2].id == 5);
+    CHECK(l.elements[3].id == 6);
+    CHECK(parseLayout(dump(l)).elements.size() == 4);
+}
+
+TEST_CASE("a name that isn't text doesn't stop the saving") {
+    Style s;
+    s.backgroundImage = "\xff.png", s.background = {1, 2, 3};
+    CHECK(parseStyle(dump(s)).background == Color{1, 2, 3});
+}
+
 TEST_CASE("settings of the old program load and new ones survive") {
     Settings s = Settings::parse(R"({"MouseSensitivity":80,"ScrollHold":70,"LoadedCategory":"khyretos",
         "LoadedKeyboard":"sofle-left","LoadedStyle":"kees","Y":2155,"X":"wrong","Unknown":[1]})");
@@ -294,6 +353,7 @@ TEST_CASE("settings of the old program load and new ones survive") {
 TEST_CASE("file names") {
     CHECK(fileName("a/b:c") == "a_b_c");
     CHECK(fileName("con") == "con_");
+    CHECK(fileName("com7.x") == "com7.x_");
     CHECK(fileName("../x") == ".._x");
     CHECK(fileName("name. ") == "name");
 }

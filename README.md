@@ -48,7 +48,7 @@ Used the older version? Your keyboards, styles and settings are copied the first
 | System | One thing to do first |
 |---|---|
 | **Linux** | Run `sudo usermod -aG input $USER` once and sign in again, so that KK NohBoard sees the keys in every program. The panel tells you if it is needed. |
-| **Windows** | Nothing. |
+| **Windows** | Nothing. While a program that runs as administrator is in front, Windows hides the keys from other programs. To see them there too, also run KK NohBoard as administrator. |
 | **macOS** | Allow KK NohBoard in System Settings > Privacy & Security > Input Monitoring. The program isn't signed by Apple, so the first time you also choose *Open Anyway* there, under Security. |
 
 ### In OBS
