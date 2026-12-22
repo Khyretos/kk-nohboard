@@ -1,201 +1,171 @@
-cmake_minimum_required(VERSION 3.16)
-project(NohBoard VERSION 1.0.0 LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
-
-# Find Qt6
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg)
-
-# Platform detection options (default ON)
-option(BUILD_X11 "Build with X11 support" ON)
-option(BUILD_WAYLAND "Build with Wayland support" ON)
-
-# Core sources (always included)
-set(SOURCES
-    src/main.cpp
-    src/mainwindow.cpp
-    src/keyboardwidget.cpp
-    src/logger.cpp
-    src/input/inputhook_factory.cpp
-    src/input/inputmanager.cpp
-    src/loaders/keyboardloader.cpp
-    src/loaders/styleloader.cpp
-    src/loaders/definitionloader.cpp
-    src/dialogs/styledialog.cpp
-    src/dialogs/settingsdialog.cpp
-    src/dialogs/loaddialog.cpp
-    src/dialogs/keyboardpropertiesdialog.cpp
-    src/dialogs/elementpropertiesdialog.cpp
-    src/dialogs/keyboardstyledialog.cpp
-    src/dialogs/keystyledialog.cpp
-    keyboards.qrc
-)
-
-# Headers
-set(HEADERS
-    src/mainwindow.h
-    src/keyboardwidget.h
-    src/input/inputhook.h
-)
-
-# Platform-specific input hooks
-set(HAS_X11 FALSE)
-set(HAS_WAYLAND FALSE)
-
-if(WIN32)
-    list(APPEND SOURCES src/input/inputhook_win.cpp)
-    add_compile_definitions(USE_WINDOWS)
-elseif(APPLE)
-    list(APPEND SOURCES src/input/inputhook_mac.cpp)
-    add_compile_definitions(USE_MACOS)
-elseif(UNIX AND NOT APPLE)
-    # Linux – check for X11 and Wayland
-    if(BUILD_X11)
-        find_package(X11)
-        if(X11_FOUND)
-            if(NOT X11_Xrecord_FOUND)
-                find_library(X11_Xrecord_LIB Xtst)
-                if(X11_Xrecord_LIB)
-                    set(X11_Xrecord_FOUND TRUE)
-                endif()
-            endif()
-            if(X11_Xrecord_FOUND)
-                set(HAS_X11 TRUE)
-                list(APPEND SOURCES src/input/inputhook_x11.cpp)
-                add_compile_definitions(USE_X11)
-                message(STATUS "✓ X11 support enabled")
-            else()
-                message(STATUS "✗ X11 Record extension not found – X11 disabled")
-            endif()
-        else()
-            message(STATUS "✗ X11 not found – disabled")
-        endif()
-    endif()
-
-    if(BUILD_WAYLAND)
-        find_package(PkgConfig)
-        if(PkgConfig_FOUND)
-            pkg_check_modules(LIBINPUT libinput)
-            pkg_check_modules(LIBUDEV libudev)
-            if(LIBINPUT_FOUND AND LIBUDEV_FOUND)
-                set(HAS_WAYLAND TRUE)
-                list(APPEND SOURCES src/input/inputhook_wayland.cpp)
-                add_compile_definitions(USE_WAYLAND)
-                message(STATUS "✓ Wayland support enabled")
-            else()
-                message(STATUS "✗ Wayland dependencies (libinput/libudev) not found – disabled")
-            endif()
-        else()
-            message(STATUS "✗ pkg-config not found – Wayland disabled")
-        endif()
-    endif()
-
-    if(NOT HAS_X11 AND NOT HAS_WAYLAND)
-        message(WARNING "No Linux input hook built – keyboard capture may not work!")
-    endif()
-endif()
-
-# Create executable
-add_executable(NohBoard ${SOURCES} ${HEADERS})
-
-# Link Qt libraries
-target_link_libraries(NohBoard PRIVATE
-    Qt6::Core
-    Qt6::Gui
-    Qt6::Widgets
-    Qt6::Svg
-)
-
-# Link platform-specific libraries
-if(HAS_X11)
-    target_link_libraries(NohBoard PRIVATE
-        ${X11_LIBRARIES}
-        ${X11_Xrecord_LIB}
-    )
-    target_include_directories(NohBoard PRIVATE ${X11_INCLUDE_DIR})
-endif()
-
-if(HAS_WAYLAND)
-    target_link_libraries(NohBoard PRIVATE
-        ${LIBINPUT_LIBRARIES}
-        ${LIBUDEV_LIBRARIES}
-    )
-    target_include_directories(NohBoard PRIVATE
-        ${LIBINPUT_INCLUDE_DIRS}
-        ${LIBUDEV_INCLUDE_DIRS}
-    )
-endif()
-
-# Include directories
-target_include_directories(NohBoard PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/input
-)
-
-# Installation (basic – install the executable)
-install(TARGETS NohBoard RUNTIME DESTINATION bin)
-
-# Windows specific settings
-if(WIN32)
-    # Statically link MinGW runtime and make it a GUI application
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static -static-libgcc -static-libstdc++")
-    target_link_options(NohBoard PRIVATE -mwindows)
-    set_target_properties(NohBoard PROPERTIES
-        WIN32_EXECUTABLE TRUE
-        MACOSX_BUNDLE FALSE
-    )
-    # Add icon resource (requires nohboard.ico in project root)
-    target_sources(NohBoard PRIVATE resources.rc)
-
-    # Copy every non-system DLL next to the installed exe (MSYS2's static Qt still imports freetype, harfbuzz, png, jpeg, ...)
-    get_filename_component(NB_COMPILER_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
-    install(CODE "set(NB_COMPILER_BIN \"${NB_COMPILER_BIN}\")")
-    install(CODE [[
-        if(POLICY CMP0207)
-            cmake_policy(SET CMP0207 NEW)
-        endif()
-        set(_exe "${CMAKE_INSTALL_PREFIX}/bin/NohBoard.exe")
-        # built from $<TARGET_FILE:NohBoard>
-        file(GET_RUNTIME_DEPENDENCIES EXECUTABLES "${_exe}" RESOLVED_DEPENDENCIES_VAR _resolved UNRESOLVED_DEPENDENCIES_VAR _unresolved DIRECTORIES "${NB_COMPILER_BIN}" PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-" POST_EXCLUDE_REGEXES ".*[/\\][Ww]indows[/\\][Ss]ystem32[/\\].*")
-        foreach(_dll IN LISTS _resolved)
-            file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/bin" TYPE SHARED_LIBRARY FILES "${_dll}")
-        endforeach()
-        if(_unresolved)
-            message(FATAL_ERROR "Unresolved DLL dependencies: ${_unresolved}")
-        endif()
-    ]])
-endif()
-
-# Mac specific settings
+cmake_minimum_required(VERSION 3.22)
+project(kk-nohboard VERSION 2.0.0 LANGUAGES C CXX)
 if(APPLE)
-    set_target_properties(NohBoard PROPERTIES
-        MACOSX_BUNDLE TRUE
-        MACOSX_BUNDLE_GUI_IDENTIFIER "com.yourname.NohBoard"
-        MACOSX_BUNDLE_BUNDLE_VERSION "1.0.0"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
-    )
+    enable_language(OBJC)
+    enable_language(OBJCXX)
+elseif(WIN32)
+    enable_language(RC)
 endif()
 
-# Print configuration summary
-message(STATUS "")
-message(STATUS "═══════════════════════════════════════════")
-message(STATUS "  NohBoard Configuration Summary")
-message(STATUS "═══════════════════════════════════════════")
-if(HAS_X11)
-    message(STATUS "  ✓ X11 support:        ENABLED")
-else()
-    message(STATUS "  ✗ X11 support:        DISABLED")
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
 endif()
-if(HAS_WAYLAND)
-    message(STATUS "  ✓ Wayland support:    ENABLED")
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(KK_SYSTEM_SDL "Use the SDL3 of the system instead of building it in" OFF)
+option(KK_TESTS "Build the tests" ON)
+option(KK_WERROR "Treat warnings as errors" OFF)
+
+# ---- SDL: windows, graphics and the tray icon, on every system ----
+if(KK_SYSTEM_SDL)
+    find_package(SDL3 3.4 REQUIRED)
+    set(KK_SDL SDL3::SDL3)
 else()
-    message(STATUS "  ✗ Wayland support:    DISABLED")
+    include(FetchContent)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+    # Not used here; without them the program is smaller and starts faster.
+    foreach(part AUDIO CAMERA GPU HAPTIC HIDAPI JOYSTICK POWER SENSOR)
+        set(SDL_${part} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    FetchContent_Declare(SDL3
+        URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+        URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
+    FetchContent_MakeAvailable(SDL3)
+    set(KK_SDL SDL3::SDL3-static)
 endif()
-message(STATUS "  Qt6 version:          ${Qt6_VERSION}")
-message(STATUS "  Build type:           ${CMAKE_BUILD_TYPE}")
-message(STATUS "═══════════════════════════════════════════")
-message(STATUS "")
+
+if(MSVC)
+    message(FATAL_ERROR "Build with MinGW-w64 or Clang on Windows (see README.md)")
+endif()
+set(KK_WARNINGS -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
+if(KK_WERROR)
+    list(APPEND KK_WARNINGS -Werror)
+endif()
+
+# ---- layouts, styles, key codes: no window needed ----
+add_library(kk-core STATIC
+    src/core/keys.cpp
+    src/core/library.cpp
+    src/core/model.cpp
+    src/core/prompts.cpp
+    src/core/state.cpp
+    src/core/stb.cpp)
+target_include_directories(kk-core PUBLIC src)
+target_include_directories(kk-core SYSTEM PUBLIC third_party third_party/json third_party/stb)
+target_compile_options(kk-core PRIVATE ${KK_WARNINGS})
+
+# ---- the keyboards, fonts and icons, packed into the program ----
+file(GLOB_RECURSE KK_KEYBOARDS CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR} keyboards/*)
+set(KK_TGZ ${CMAKE_BINARY_DIR}/keyboards.tar.gz)
+add_custom_command(OUTPUT ${KK_TGZ}
+    COMMAND ${CMAKE_COMMAND} -E tar czf ${KK_TGZ} --format=paxr keyboards
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    DEPENDS ${KK_KEYBOARDS}
+    COMMENT "Packing the keyboards" VERBATIM)
+set(KK_ASSETS
+    "Regular=${CMAKE_SOURCE_DIR}/assets/fonts/Inter-Regular.ttf"
+    "SemiBold=${CMAKE_SOURCE_DIR}/assets/fonts/Inter-SemiBold.ttf"
+    "Bold=${CMAKE_SOURCE_DIR}/assets/fonts/Inter-Bold.ttf"
+    "Symbols=${CMAKE_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf"
+    "Icon=${CMAKE_SOURCE_DIR}/assets/icon.svg"
+    "Keyboards=${KK_TGZ}")
+set(KK_ASSET_FILES)
+foreach(a ${KK_ASSETS})
+    string(REGEX REPLACE "^[^=]*=" "" f "${a}")
+    list(APPEND KK_ASSET_FILES ${f})
+endforeach()
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/assets.cpp
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CMAKE_BINARY_DIR}/assets.cpp" "-DASSETS=${KK_ASSETS}" -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    DEPENDS ${KK_ASSET_FILES} cmake/embed.cmake
+    COMMENT "Packing the fonts and icons" VERBATIM)
+add_library(kk-assets STATIC ${CMAKE_BINARY_DIR}/assets.cpp)
+target_include_directories(kk-assets PUBLIC src)
+set_source_files_properties(${CMAKE_BINARY_DIR}/assets.cpp PROPERTIES OBJECT_DEPENDS "${KK_ASSET_FILES}")
+
+# ---- reading the keyboard and mouse ----
+find_package(Threads REQUIRED)
+if(WIN32)
+    set(KK_INPUT src/input/windows.cpp)
+elseif(APPLE)
+    set(KK_INPUT src/input/macos.cpp)
+else()
+    set(KK_INPUT src/input/linux.cpp)
+    find_path(KK_XI2_INCLUDE X11/extensions/XInput2.h REQUIRED)
+endif()
+add_library(kk-input STATIC src/input/input.cpp ${KK_INPUT})
+target_link_libraries(kk-input PUBLIC kk-core Threads::Threads ${CMAKE_DL_LIBS})
+target_compile_options(kk-input PRIVATE ${KK_WARNINGS})
+if(APPLE)
+    target_link_libraries(kk-input PUBLIC "-framework ApplicationServices")
+endif()
+
+# ---- Dear ImGui ----
+add_library(kk-imgui STATIC
+    third_party/imgui/imgui.cpp
+    third_party/imgui/imgui_draw.cpp
+    third_party/imgui/imgui_tables.cpp
+    third_party/imgui/imgui_widgets.cpp
+    third_party/imgui/imgui_stdlib.cpp
+    third_party/imgui/imgui_impl_sdl3.cpp
+    third_party/imgui/imgui_impl_sdlrenderer3.cpp)
+target_include_directories(kk-imgui SYSTEM PUBLIC third_party/imgui)
+target_compile_definitions(kk-imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS)
+target_link_libraries(kk-imgui PUBLIC ${KK_SDL})
+
+# ---- the program ----
+file(GLOB KK_APP CONFIGURE_DEPENDS src/app/*.cpp)
+if(APPLE)
+    list(APPEND KK_APP src/app/platform/macos.mm)
+    if(OSXCROSS)
+        list(APPEND KK_APP src/app/platform/osxcross.c)
+    endif()
+elseif(WIN32)
+    list(APPEND KK_APP src/app/platform/windows.cpp packaging/windows/app.rc)
+    set_source_files_properties(packaging/windows/app.rc PROPERTIES
+        COMPILE_DEFINITIONS "KK_MAJOR=${PROJECT_VERSION_MAJOR};KK_MINOR=${PROJECT_VERSION_MINOR};KK_PATCH=${PROJECT_VERSION_PATCH}"
+        INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/packaging/windows"
+        OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/packaging/windows/kk-nohboard.ico;${CMAKE_SOURCE_DIR}/packaging/windows/app.manifest")
+else()
+    list(APPEND KK_APP src/app/platform/linux.cpp)
+endif()
+add_executable(kk-nohboard WIN32 MACOSX_BUNDLE ${KK_APP})
+target_link_libraries(kk-nohboard PRIVATE kk-core kk-input kk-imgui kk-assets)
+target_include_directories(kk-nohboard SYSTEM PRIVATE third_party/nanosvg)
+target_compile_options(kk-nohboard PRIVATE ${KK_WARNINGS})
+target_compile_definitions(kk-nohboard PRIVATE KK_VERSION="${PROJECT_VERSION}")
+if(MINGW)
+    target_link_options(kk-nohboard PRIVATE -static)
+elseif(APPLE)
+    target_link_libraries(kk-nohboard PRIVATE "-framework Cocoa")
+    set(KK_ICNS ${CMAKE_SOURCE_DIR}/packaging/macos/kk-nohboard.icns)
+    target_sources(kk-nohboard PRIVATE ${KK_ICNS})
+    set_source_files_properties(${KK_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(kk-nohboard PROPERTIES
+        OUTPUT_NAME "KK NohBoard"
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in)
+endif()
+
+if(UNIX AND NOT APPLE)
+    include(GNUInstallDirs)
+    install(TARGETS kk-nohboard RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES packaging/linux/kk-nohboard.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES assets/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME kk-nohboard.svg)
+    install(FILES LICENSE THIRD-PARTY.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/kk-nohboard)
+endif()
+
+if(KK_TESTS)
+    enable_testing()
+    add_executable(kk-tests tests/core.cpp)
+    target_link_libraries(kk-tests PRIVATE kk-core kk-input kk-assets)
+    target_compile_definitions(kk-tests PRIVATE KK_SOURCE="${CMAKE_SOURCE_DIR}")
+    target_compile_options(kk-tests PRIVATE ${KK_WARNINGS})
+    if(MINGW)
+        target_link_options(kk-tests PRIVATE -static)
+    endif()
+    add_test(NAME core COMMAND kk-tests)
+endif()
