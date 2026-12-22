@@ -126,6 +126,7 @@ bool App::load(const std::string& category, const std::string& keyboard, const s
         return false;
     }
     doc.category = category, doc.keyboard = keyboard, doc.layout = std::move(l), doc.layoutChanged = false;
+    savedLayout_ = dump(doc.layout);
     selected = -1;
     if (!loadStyle(style, global)) loadStyle("", false);
     settings.category = category, settings.keyboard = keyboard;
@@ -145,6 +146,7 @@ bool App::loadStyle(const std::string& name, bool global) {
         }
     }
     doc.style = std::move(s), doc.styleName = name, doc.globalStyle = global && !name.empty(), doc.styleChanged = false;
+    savedStyle_ = dump(doc.style);
     settings.style = name, settings.globalStyle = doc.globalStyle;
     undo_.clear(), redo_.clear();
     last_ = {doc.layout, doc.style}, stepOpen_ = false;
@@ -156,7 +158,9 @@ bool App::loadStyle(const std::string& name, bool global) {
 
 bool App::saveLayout() {
     try {
-        writeFile(library.layoutFile(doc.category, doc.keyboard), dump(doc.layout));
+        std::string text = dump(doc.layout);
+        writeFile(library.layoutFile(doc.category, doc.keyboard), text);
+        savedLayout_ = std::move(text);
     } catch (const std::exception& e) {
         say(e.what());
         return false;
@@ -168,7 +172,7 @@ bool App::saveLayout() {
 bool App::saveLayoutAs(const std::string& category, const std::string& name) {
     std::string cat = fileName(category), nam = fileName(name);
     if (cat.empty() || nam.empty()) return say("Give the keyboard a name and a folder."), false;
-    if (library.find(cat, nam) && (cat != doc.category || nam != doc.keyboard)) return say("That name is already used in this folder."), false;
+    if (library.taken(cat, nam) && (cat != doc.category || nam != doc.keyboard)) return say("That name is already used in this folder."), false;
     // Pictures are kept per folder, so the ones in use go along.
     std::vector<std::string> images{doc.style.backgroundImage, doc.style.loose.image, doc.style.pressed.image};
     for (auto& [id, k] : doc.style.keys) {
@@ -183,20 +187,24 @@ bool App::saveLayoutAs(const std::string& category, const std::string& name) {
         fs::create_directories(to.parent_path(), ec);
         fs::copy_file(from, to, ec);
     }
-    std::string style = doc.styleName.empty() && doc.styleChanged ? nam : doc.styleName;
+    std::string oldCategory = doc.category, oldKeyboard = doc.keyboard;
     doc.category = cat, doc.keyboard = nam;
-    if (!saveLayout()) return false;
-    if (!doc.globalStyle && !style.empty() && !saveStyleAs(style, false)) return false;
+    if (!saveLayout()) return doc.category = oldCategory, doc.keyboard = oldKeyboard, false;
     library.scan();
     settings.category = cat, settings.keyboard = nam;
     settingsChanged();
-    return true;
+    // A style of this keyboard only goes along; colours without a name get one.
+    if (doc.globalStyle) return true;
+    if (!doc.styleName.empty()) return doc.styleChanged = true, saveStyleAs(doc.styleName, false);
+    return !doc.styleChanged || saveStyleAs(library.freeStyle(cat, nam, nam), false);
 }
 
 bool App::saveStyle() {
-    if (doc.styleName.empty()) return saveStyleAs("my style", false);
+    if (doc.styleName.empty()) return saveStyleAs(library.freeStyle(doc.category, doc.keyboard, "my style"), false);
     try {
-        writeFile(library.styleFile(doc.category, doc.keyboard, doc.styleName, doc.globalStyle), dump(doc.style));
+        std::string text = dump(doc.style);
+        writeFile(library.styleFile(doc.category, doc.keyboard, doc.styleName, doc.globalStyle), text);
+        savedStyle_ = std::move(text);
     } catch (const std::exception& e) {
         say(e.what());
         return false;
@@ -210,6 +218,8 @@ bool App::saveStyleAs(const std::string& wanted, bool global) {
     if (name.empty()) return say("Give the style a name."), false;
     std::string oldName = doc.styleName;
     bool oldGlobal = doc.globalStyle;
+    if ((name != oldName || global != oldGlobal) && library.styleTaken(doc.category, doc.keyboard, name, global))
+        return say("That name is already used by another style."), false;
     doc.styleName = name, doc.globalStyle = global;
     if (!saveStyle()) return doc.styleName = oldName, doc.globalStyle = oldGlobal, false;
     settings.style = name, settings.globalStyle = global;
@@ -219,8 +229,9 @@ bool App::saveStyleAs(const std::string& wanted, bool global) {
 }
 
 bool App::save() {
+    std::string style = doc.styleName;
     bool ok = (!doc.layoutChanged || saveLayout()) && (!doc.styleChanged || saveStyle());
-    if (ok) say("Saved.");
+    if (ok) say(style == doc.styleName ? "Saved." : "Saved. Your colours are now the style \"" + doc.styleName + "\".");
     return ok;
 }
 
@@ -242,7 +253,10 @@ void App::closeStep() {
     stepOpen_ = false;
     if (dump(doc.layout) == dump(last_.layout) && dump(doc.style) == dump(last_.style)) undo_.pop_back(); // moved and put back
     last_ = {doc.layout, doc.style};
+    compare();
 }
+
+void App::compare() { doc.layoutChanged = dump(doc.layout) != savedLayout_, doc.styleChanged = dump(doc.style) != savedStyle_; }
 
 void App::undo() {
     closeStep();
@@ -250,7 +264,7 @@ void App::undo() {
     redo_.push_back(last_);
     last_ = undo_.back(), undo_.pop_back();
     doc.layout = last_.layout, doc.style = last_.style;
-    doc.layoutChanged = doc.styleChanged = true;
+    compare();
     applyWindow();
 }
 void App::redo() {
@@ -259,7 +273,7 @@ void App::redo() {
     undo_.push_back(last_);
     last_ = redo_.back(), redo_.pop_back();
     doc.layout = last_.layout, doc.style = last_.style;
-    doc.layoutChanged = doc.styleChanged = true;
+    compare();
     applyWindow();
 }
 
@@ -293,14 +307,14 @@ void App::importFrom(const fs::path& p) {
 
 void App::say(std::string m) {
     message = std::move(m);
-    messageUntil = double(SDL_GetTicks()) / 1000 + 5;
+    messageUntil = double(clock()) / 1000 + 5;
     panelFrames_ = 3;
 }
 
 // ---- settings ----
 
 void App::settingsChanged() {
-    if (options.shot.empty()) saveAt_ = SDL_GetTicks() + 800;
+    if (options.shot.empty()) saveAt_ = clock() + 800;
 }
 
 void App::applyKeys() {
@@ -441,7 +455,7 @@ void App::placePrompts() {
     if (isNew) {
         SDL_ShowWindow(w);
         settle_ = isX11() && desktop != Desktop::Other ? 3 : 0;
-        settleAt_ = SDL_GetTicks() + 150;
+        settleAt_ = clock() + 150;
         promptsFrom_ = settle_ ? settleAt_ + 50 : 0;
     }
     setClickThrough(w, !placingPrompts);
@@ -452,7 +466,7 @@ void App::placePrompts() {
 // Hyprland can miss where a window went while it opened. It only looks again when the window moves,
 // so it is moved a little and back. That is only done while the window is empty.
 void App::settlePrompts() {
-    uint64_t now = SDL_GetTicks();
+    uint64_t now = clock();
     if (settle_ < 3 && !prompts.list().empty()) {
         settleAt_ = now + 300;
         return;
@@ -464,7 +478,7 @@ void App::settlePrompts() {
     SDL_SyncWindow(w);
     SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y);
     SDL_SyncWindow(w);
-    promptsFrom_ = SDL_GetTicks() + 50; // Hyprland needs a moment to follow
+    promptsFrom_ = clock() + 50; // Hyprland needs a moment to follow
 }
 
 void App::applyTheme() {
@@ -628,7 +642,7 @@ void drawPromptList(App& a, Surface& s, uint64_t now) {
 void App::paint(Surface& s) {
     if (&s == panel.get()) return panel->draw([&] { drawPanel(); }, ui::theme().bg);
     if (&s == promptWindow.get()) {
-        uint64_t now = SDL_GetTicks();
+        uint64_t now = clock();
         return s.draw([&] {
             if (now >= promptsFrom_) drawPromptList(*this, s, now);
         }, {0, 0, 0, 0});
@@ -691,7 +705,7 @@ void App::key(int code, bool down, uint64_t now) {
 
 void App::takeInput() {
     auto batch = input.take();
-    uint64_t now = SDL_GetTicks();
+    uint64_t now = clock();
     for (auto& e : batch.events) switch (e.type) {
         case InputEvent::Key: key(e.code, e.down, now); break;
         case InputEvent::Button:
@@ -792,7 +806,7 @@ void App::start() {
 
 void App::step() {
     // Sleep until something happens or until there is something to finish.
-    uint64_t now = SDL_GetTicks();
+    uint64_t now = clock();
     int64_t wait = -1;
     auto within = [&](int64_t ms) { wait = wait < 0 ? std::max<int64_t>(ms, 0) : std::min(wait, std::max<int64_t>(ms, 0)); };
     if (boardDirty_ || promptsDirty_ || promptsApply_) within(0);
@@ -821,7 +835,7 @@ void App::step() {
     if (quit_) return;
 
     if (promptsApply_) placePrompts();
-    now = SDL_GetTicks();
+    now = clock();
     state.tick(now);
     if (size_t p = picture(); p != lastPicture_) lastPicture_ = p, boardDirty_ = true;
     if (settle_ > 0 && now >= settleAt_) settlePrompts();
@@ -833,7 +847,7 @@ void App::step() {
         bool moving = prompts.tick(now);
         for (auto& p : prompts.list()) moving |= now < p.at + 150 || now >= p.at + prompts.showMs;
         // Asked again here: confirming the place takes a moment.
-        bool early = SDL_GetTicks() < promptsFrom_;
+        bool early = clock() < promptsFrom_;
         if (moving || promptsDirty_ || (promptsLate_ && !early)) paint(*promptWindow), SDL_RenderPresent(promptWindow->renderer);
         promptsLate_ = early && !prompts.list().empty();
     }
@@ -866,7 +880,7 @@ void App::finish() {
 }
 
 int App::shot() {
-    for (int k : options.keys) state.key(k, true, 0), prompts.key(k, true, state, SDL_GetTicks());
+    for (int k : options.keys) state.key(k, true, 0), prompts.key(k, true, state, clock());
     energy = 0.8f;
     static const std::pair<const char*, View> views[] = {{"layouts", View::Layouts}, {"look", View::Look}, {"edit", View::Edit}, {"settings", View::Settings}};
     for (auto& [n, v] : views)
@@ -891,7 +905,7 @@ int App::shot() {
         settings.prompts = true;
         placePrompts();
         s = promptWindow.get();
-        for (int k : options.keys) state.key(k, true, 0), prompts.key(k, true, state, SDL_GetTicks() - 200);
+        for (int k : options.keys) state.key(k, true, 0), prompts.key(k, true, state, clock() - 200);
         SDL_ShowWindow(s->window), SDL_SyncWindow(s->window);
         paint(*s);
     } else {

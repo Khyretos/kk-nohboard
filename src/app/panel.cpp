@@ -233,7 +233,7 @@ void questions(App& a) {
 }
 
 void toast(App& a, ImVec2 size) {
-    double left = a.messageUntil - double(SDL_GetTicks()) / 1000;
+    double left = a.messageUntil - double(a.clock()) / 1000;
     if (a.message.empty() || left <= 0) return;
     const Theme& t = theme();
     auto* d = ImGui::GetForegroundDrawList();

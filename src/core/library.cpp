@@ -74,6 +74,21 @@ fs::path Library::styleFile(const std::string& c, const std::string& n, const st
     return dir / fromUtf8(s + ".style");
 }
 
+bool Library::taken(const std::string& c, const std::string& n) const {
+    std::error_code ec, ec2;
+    fs::path dir = layoutFile(c, n).parent_path();
+    return fs::exists(dir, ec) && !(fs::is_directory(dir, ec) && fs::is_empty(dir, ec2));
+}
+bool Library::styleTaken(const std::string& c, const std::string& n, const std::string& s, bool global) const {
+    std::error_code ec;
+    return fs::exists(styleFile(c, n, s, global), ec);
+}
+std::string Library::freeStyle(const std::string& c, const std::string& n, const std::string& wanted) const {
+    std::string s = wanted;
+    for (int i = 2; styleTaken(c, n, s, false); ++i) s = wanted + " " + std::to_string(i);
+    return s;
+}
+
 int Library::import(const fs::path& from) {
     std::error_code ec;
     int n = 0;

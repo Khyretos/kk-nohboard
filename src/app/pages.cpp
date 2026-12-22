@@ -132,7 +132,7 @@ void pageLayouts(App& a) {
     if (button("import", "Add a folder", Icon::Import, one)) SDL_ShowOpenFolderDialog(dropAnswer, reinterpret_cast<void*>(uintptr_t(SDL_GetWindowID(a.panel->window))), a.panel->window, nullptr, false);
     tip("Pick a folder with keyboards made for NohBoard, or drop one on this window.");
     if (nameDialog(a, "new keyboard", "Name of the new keyboard", "Make it", &newName, &newFolder, nullptr)) {
-        if (a.library.find(fileName(newFolder), fileName(newName))) a.say("That name is already used in this folder.");
+        if (a.library.taken(fileName(newFolder), fileName(newName))) a.say("That name is already used in this folder.");
         else {
             Layout l;
             l.width = 600, l.height = 200;

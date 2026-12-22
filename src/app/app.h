@@ -110,6 +110,7 @@ public:
     void importFrom(const fs::path& p);
 
     Options options;
+    std::function<uint64_t()> clock = SDL_GetTicks; // milliseconds; the tests have their own
 
 private:
     struct Step {
@@ -118,6 +119,7 @@ private:
     };
     std::vector<Step> undo_, redo_;
     Step last_;
+    std::string savedLayout_, savedStyle_;
     bool stepOpen_ = false;
 
     void event(const SDL_Event& e);
@@ -133,6 +135,7 @@ private:
     int shot();
     size_t picture() const; // changes when the keyboard must be drawn again
     void closeStep();
+    void compare(); // with what is in the files: is there something to save?
 
     Keyboard national_ = Keyboard::US;
     bool boardDirty_ = true, promptsDirty_ = false, quit_ = false, hotkeyHeld_ = false;

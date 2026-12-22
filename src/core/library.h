@@ -23,6 +23,12 @@ public:
     std::vector<std::string> categories() const;
     const Entry* find(const std::string& category, const std::string& name) const;
 
+    // Whether there is something under this name, also when it was put there after scan() or, where the
+    // system sees no difference, with other capitals.
+    bool taken(const std::string& category, const std::string& name) const;
+    bool styleTaken(const std::string& category, const std::string& name, const std::string& style, bool global) const;
+    std::string freeStyle(const std::string& category, const std::string& name, const std::string& wanted) const; // "wanted 2" when it is taken
+
     const fs::path& root() const { return root_; }
     fs::path layoutFile(const std::string& category, const std::string& name) const;
     fs::path styleFile(const std::string& category, const std::string& name, const std::string& style, bool global) const;

@@ -835,6 +835,88 @@ TEST_CASE("saving that goes wrong is told and loses nothing") {
     CHECK(a.doc.styleName == "my style");
 }
 
+TEST_CASE("saving never writes over another style or keyboard") {
+    Person p(kQuiet);
+    App& a = p.app;
+    auto style = [&](const std::string& n, bool global = false) { return a.library.styleFile("Normal", "us_qwerty", n, global); };
+    auto recolour = [&](Color c) { a.doc.style.background = c, a.touched(false, true), p.turns(3); };
+    std::string mine = dump(Style::standard());
+    for (auto& f : {style("my style"), style("us_qwerty"), style("shared", true)}) writeFile(f, mine);
+    a.library.scan();
+    a.open("Normal", "us_qwerty", "", false);
+
+    // Moving a key and taking it back changes nothing, so there is nothing to save.
+    Layout before = a.doc.layout;
+    p.first().move(5, 0), a.touched(true, false), p.turns(3);
+    CHECK(a.doc.layoutChanged);
+    a.undo(), p.turns(3);
+    CHECK_FALSE(a.doc.changed());
+    a.redo(), p.turns(3);
+    CHECK(a.doc.layoutChanged);
+    CHECK_FALSE(a.doc.styleChanged);
+    CHECK(a.save());
+    CHECK(a.doc.styleName.empty());
+    a.undo(), p.turns(3); // now the file has the moved key
+    CHECK(a.doc.layoutChanged);
+    CHECK(a.save());
+    CHECK(dump(parseLayout(readFile(a.library.layoutFile("Normal", "us_qwerty")))) == dump(before));
+
+    // The built-in style can't be changed: the colours get a file with a name that is free.
+    recolour({1, 2, 3});
+    CHECK(a.save());
+    CHECK(readFile(style("my style")) == mine);
+    CHECK(a.doc.styleName == "my style 2");
+    CHECK(parseStyle(readFile(style("my style 2"))).background == Color{1, 2, 3});
+    recolour({4, 5, 6});
+    CHECK(a.save()); // its own file, so no third one
+    CHECK(a.doc.styleName == "my style 2");
+    CHECK(parseStyle(readFile(style("my style 2"))).background == Color{4, 5, 6});
+
+    // A name chosen in the panel.
+    recolour({7, 8, 9});
+    p.tab("Look");
+    p.click("page_>Style>saveas");
+    p.type("popup>name", "my style");
+    p.click("popup>yes");
+    CHECK(a.message == "That name is already used by another style.");
+    CHECK(readFile(style("my style")) == mine);
+    CHECK_FALSE(a.saveStyleAs("shared", true));
+    CHECK(readFile(style("shared", true)) == mine);
+    CHECK(a.doc.styleName == "my style 2");
+    CHECK_FALSE(a.doc.globalStyle);
+    CHECK(a.doc.styleChanged);
+    CHECK(a.saveStyleAs("my style 2", false)); // its own name is fine
+
+    // The keyboard under its own name, with colours that have no name yet.
+    a.open("Normal", "us_qwerty", "", false);
+    recolour({7, 8, 9});
+    CHECK(a.saveLayoutAs("Normal", "us_qwerty"));
+    CHECK(readFile(style("us_qwerty")) == mine);
+    CHECK(parseStyle(readFile(style(a.doc.styleName))).background == Color{7, 8, 9});
+
+    // A folder that was put there while the program was open.
+    fs::path other = a.library.layoutFile("Later", "added");
+    writeFile(other, "{}");
+    CHECK_FALSE(a.saveLayoutAs("Later", "added"));
+    CHECK(readFile(other) == "{}");
+    p.tab("Layouts");
+    p.click("page_>###Keyboards>new");
+    p.type("popup>name", "added"), p.type("popup>folder", "Later");
+    p.click("popup>yes");
+    CHECK(a.message == "That name is already used in this folder.");
+    CHECK(readFile(other) == "{}");
+    // Only styles there, no keyboard: those stay as well.
+    writeFile(a.library.styleFile("Later", "bare", a.doc.styleName, false), mine);
+    CHECK_FALSE(a.saveLayoutAs("Later", "bare"));
+    CHECK(readFile(a.library.styleFile("Later", "bare", a.doc.styleName, false)) == mine);
+
+    // When saving fails, the next Save still goes to the keyboard that is open.
+    writeFile(a.library.root() / "file", "not a folder");
+    CHECK_FALSE(a.saveLayoutAs("file", "x"));
+    CHECK(a.doc.category == "Normal");
+    CHECK(a.doc.keyboard == "us_qwerty");
+}
+
 TEST_CASE("all themes and pages can be drawn, and the text is readable") {
     Person p(R"({"FirstRun":false,"Prompts":true})");
     for (auto& t : ui::themes()) {
