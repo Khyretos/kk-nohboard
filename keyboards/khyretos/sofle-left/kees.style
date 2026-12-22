@@ -1,599 +1,1419 @@
 {
-  "BackgroundColor": {
-    "Blue": 0,
-    "Green": 255,
-    "Red": 0
-  },
-  "BackgroundImageFileName": null,
-  "DefaultKeyStyle": {
-    "Loose": {
-      "Background": {
-        "Blue": 255,
-        "Green": 255,
-        "Red": 255
-      },
-      "BackgroundImageFileName": "",
-      "Font": {
-        "DownloadUrl": null,
-        "FontFamily": "Open Sans",
-        "Size": 32,
-        "Style": 1
-      },
-      "Outline": {
+    "BackgroundColor": {
         "Blue": 0,
         "Green": 255,
         "Red": 0
-      },
-      "OutlineWidth": 1,
-      "ShowOutline": true,
-      "Text": {
-        "Blue": 0,
-        "Green": 0,
-        "Red": 0
-      }
     },
-    "Pressed": {
-      "Background": {
-        "Blue": 192,
-        "Green": 192,
-        "Red": 192
-      },
-      "BackgroundImageFileName": "",
-      "Font": {
-        "DownloadUrl": null,
-        "FontFamily": "Open Sans",
-        "Size": 27.75,
-        "Style": 1
-      },
-      "Outline": {
-        "Blue": 0,
-        "Green": 255,
-        "Red": 0
-      },
-      "OutlineWidth": 1,
-      "ShowOutline": true,
-      "Text": {
-        "Blue": 255,
-        "Green": 255,
-        "Red": 255
-      }
-    }
-  },
-  "DefaultMouseSpeedIndicatorStyle": {
-    "InnerColor": {
-      "Blue": 0,
-      "Green": 0,
-      "Red": 255
-    },
-    "OuterColor": {
-      "Blue": 255,
-      "Green": 0,
-      "Red": 0
-    },
-    "OutlineWidth": 1
-  },
-  "ElementStyles": [
-    {
-      "Key": 6,
-      "Value": {
-        "__type": "KeyStyle",
+    "BackgroundImageFileName": "",
+    "DefaultKeyStyle": {
         "Loose": {
-          "Background": {
+            "Background": {
+                "Blue": 255,
+                "Green": 255,
+                "Red": 255
+            },
+            "BackgroundImageFileName": "",
+            "Font": {
+                "FontFamily": "Open Sans",
+                "Size": 32,
+                "Style": 1
+            },
+            "Outline": {
+                "Blue": 0,
+                "Green": 255,
+                "Red": 0
+            },
+            "OutlineWidth": 1,
+            "ShowOutline": true,
+            "Text": {
+                "Blue": 0,
+                "Green": 0,
+                "Red": 0
+            }
+        },
+        "Pressed": {
+            "Background": {
+                "Blue": 255,
+                "Green": 0,
+                "Red": 170
+            },
+            "BackgroundImageFileName": "",
+            "Font": {
+                "FontFamily": "Open Sans",
+                "Size": 27,
+                "Style": 1
+            },
+            "Outline": {
+                "Blue": 255,
+                "Green": 0,
+                "Red": 170
+            },
+            "OutlineWidth": 1,
+            "ShowOutline": true,
+            "Text": {
+                "Blue": 255,
+                "Green": 255,
+                "Red": 255
+            }
+        }
+    },
+    "DefaultMouseSpeedIndicatorStyle": {
+        "InnerColor": {
             "Blue": 0,
             "Green": 0,
             "Red": 0
-          },
-          "BackgroundImageFileName": "backspace-alt_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
         },
-        "Pressed": {
-          "Backg699877900iyuyioyuround": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "backspace-alt_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
+        "OuterColor": {
             "Blue": 255,
             "Green": 255,
             "Red": 255
-          }
-        }
-      }
+        },
+        "OutlineWidth": 1
     },
-    {
-      "Key": 12,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "delete_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+    "ElementStyles": [
+        {
+            "Key": 1,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "kireita_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 100,
+                        "Green": 100,
+                        "Red": 100
+                    },
+                    "BackgroundImageFileName": "kireita_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "delete_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 18,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "enter-alt_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 7,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "tab_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "tab_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "enter-alt_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 21,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "up_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 13,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "caps_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "caps_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "up_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 24,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "shift_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 19,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "shift_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "shift_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "shift_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 26,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "space-alt_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 25,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "ctrl_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "ctrl_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "space-alt_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 27,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "left_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 26,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "windows_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "windows_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "left_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 28,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "down_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 27,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "alt_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "alt_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "down_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
-        }
-      }
-    },
-    {
-      "Key": 29,
-      "Value": {
-        "__type": "KeyStyle",
-        "Loose": {
-          "Background": {
-            "Blue": 0,
-            "Green": 0,
-            "Red": 0
-          },
-          "BackgroundImageFileName": "right_2.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 2,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 28,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "space-alt_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "space-alt_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         },
-        "Pressed": {
-          "Background": {
-            "Blue": 92,
-            "Green": 11,
-            "Red": 74
-          },
-          "BackgroundImageFileName": "right_1.png",
-          "Font": {
-            "DownloadUrl": null,
-            "FontFamily": "Open Sans",
-            "Size": 27.75,
-            "Style": 1
-          },
-          "Outline": {
-            "Blue": 0,
-            "Green": 255,
-            "Red": 0
-          },
-          "OutlineWidth": 1,
-          "ShowOutline": true,
-          "Text": {
-            "Blue": 255,
-            "Green": 255,
-            "Red": 255
-          }
+        {
+            "Key": 29,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 35,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "backspace-alt_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "backspace-alt_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 41,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "delete_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "delete_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 47,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "enter-alt_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "enter-alt_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 50,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "up_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "up_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 53,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "shift_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    },
+                    "BackgroundImageFileName": "shift_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 54,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 55,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "space-alt_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "space-alt_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 56,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "left_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "left_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 57,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "down_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "down_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 58,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "right_2.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 2,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 92,
+                        "Green": 11,
+                        "Red": 74
+                    },
+                    "BackgroundImageFileName": "right_1.png",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 27.75,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 103,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 104,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 105,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 106,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
+        },
+        {
+            "Key": 107,
+            "Value": {
+                "Loose": {
+                    "Background": {
+                        "Blue": 0,
+                        "Green": 0,
+                        "Red": 0
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 0
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "Pressed": {
+                    "Background": {
+                        "Blue": 192,
+                        "Green": 192,
+                        "Red": 192
+                    },
+                    "BackgroundImageFileName": "",
+                    "Font": {
+                        "FontFamily": "Open Sans",
+                        "Size": 14,
+                        "Style": 1
+                    },
+                    "Outline": {
+                        "Blue": 0,
+                        "Green": 255,
+                        "Red": 173
+                    },
+                    "OutlineWidth": 1,
+                    "ShowOutline": true,
+                    "Text": {
+                        "Blue": 255,
+                        "Green": 255,
+                        "Red": 255
+                    }
+                },
+                "__type": "KeyStyle"
+            }
         }
-      }
-    }
-  ]
+    ]
 }
