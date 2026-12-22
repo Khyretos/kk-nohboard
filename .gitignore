@@ -7,3 +7,5 @@ CMakeUserPresets.json
 .vscode/
 .DS_Store
 *.swp
+files/
+notes.md

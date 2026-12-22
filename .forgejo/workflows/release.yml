@@ -1,6 +1,8 @@
 name: release
 
-# A tag such as v2.0.0 makes the downloads for all systems and a release with them.
+# A tag such as v2.0.0 makes the downloads for all systems, and a release with them here and on GitHub.
+# Before the tag: the version in CMakeLists.txt and the text in docs/releases/2.0.0.md.
+# Started by hand it only makes the downloads.
 on:
   push:
     tags: ["v*"]
@@ -9,7 +11,7 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: https://code.forgejo.org/actions/checkout@v7
@@ -17,8 +19,7 @@ jobs:
       - name: Build for Linux, Windows and macOS
         run: |
           packaging/build.sh linux windows macos
-          mkdir files
-          cp dist/linux/* dist/windows/kk-nohboard.exe dist/macos/*.zip files/
+          packaging/release.sh "v$(sed -n 's/^project(.* VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)"
 
       - name: Upload artifact
         uses: https://code.forgejo.org/forgejo/upload-artifact@v5
@@ -27,6 +28,13 @@ jobs:
           path: files/
           if-no-files-found: error
 
+      - name: Read the text of the release
+        if: startsWith(forgejo.ref, 'refs/tags/v')
+        id: notes
+        run: |
+          packaging/release.sh "${{ forgejo.ref_name }}" # stops when the tag and the version differ
+          { echo "text<<END_OF_NOTES"; cat notes.md; echo "END_OF_NOTES"; } >>"$GITHUB_OUTPUT"
+
       - name: Make the release
         if: startsWith(forgejo.ref, 'refs/tags/v')
         uses: https://code.forgejo.org/actions/forgejo-release@v2
@@ -34,4 +42,13 @@ jobs:
           direction: upload
           tag: ${{ forgejo.ref_name }}
           release-dir: files
+          release-notes: ${{ steps.notes.outputs.text }}
+          override: true
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Needs the secret RELEASE_GITHUB_TOKEN: a GitHub token that may write the contents of the mirror.
+      - name: Make the same release on GitHub
+        if: startsWith(forgejo.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+        run: node packaging/github-release.mjs Khyretos/kk-nohboard "${{ forgejo.ref_name }}" notes.md files
