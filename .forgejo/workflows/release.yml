@@ -47,8 +47,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       # Needs the secret RELEASE_GITHUB_TOKEN: a GitHub token that may write the contents of the mirror.
+      # Without it this step is skipped, and packaging/github-release.mjs can be run by hand.
       - name: Make the same release on GitHub
         if: startsWith(forgejo.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
-        run: node packaging/github-release.mjs Khyretos/kk-nohboard "${{ forgejo.ref_name }}" notes.md files
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No RELEASE_GITHUB_TOKEN here, so no release on GitHub from this job."; exit 0; fi
+          node packaging/github-release.mjs Khyretos/kk-nohboard "${{ forgejo.ref_name }}" notes.md files
