@@ -32,6 +32,12 @@ public:
     explicit App(Options o);
     ~App();
     int run();
+    // The parts of run(), so that the tests can go through the loop one turn at a time.
+    void start();
+    void step(); // sleeps until there is something to do
+    void finish();
+    bool running() const { return !quit_; }
+    void paint(Surface& s); // draws a window; it is only shown after SDL_RenderPresent
 
     // ---- the keyboard that is open ----
     struct Document {
@@ -121,8 +127,6 @@ private:
     void createPrompts(SDL_Rect place);
     void settlePrompts();
     void placePrompts();
-    void drawBoardWindow();
-    void drawPrompts();
     void detectKeyboard();
     void updateTray();
     void firstRun();

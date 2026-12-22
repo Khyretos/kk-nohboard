@@ -40,13 +40,14 @@ public:
     // ms until tick() has work to do, or -1 when nothing is waiting.
     int nextTick(uint64_t now) const;
 
-    bool keyDown(int code) const;
+    bool keyDown(int code) const; // shown as pressed; a short press can stay lit longer
+    bool held(int code) const;    // really pressed right now
     bool buttonDown(int button) const { return buttons_.contains(button); }
     int scrollCount(int direction) const;
-    bool shift() const { return keyDown(0xA0) || keyDown(0xA1) || keyDown(0x10); }
-    bool ctrl() const { return keyDown(0xA2) || keyDown(0xA3); }
-    bool alt() const { return keyDown(0xA4) || keyDown(0xA5); }
-    bool super() const { return keyDown(0x5B) || keyDown(0x5C); }
+    bool shift() const { return held(0xA0) || held(0xA1) || held(0x10); }
+    bool ctrl() const { return held(0xA2) || held(0xA3); }
+    bool alt() const { return held(0xA4) || held(0xA5); }
+    bool super() const { return held(0x5B) || held(0x5C); }
     bool capsOn() const { return caps_; }
     size_t downCount() const { return keys_.size() + buttons_.size(); }
 

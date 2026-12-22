@@ -39,7 +39,7 @@ void Prompts::key(int code, bool down, const State& s, uint64_t now) {
     auto keys = modifiers(s);
     if (keys.empty()) lone_ = 0;
     // Shift and AltGr with a letter are typing as well.
-    bool shortcut = s.super() || (s.ctrl() && !s.keyDown(0xA5)) || s.keyDown(0xA4);
+    bool shortcut = s.super() || (s.ctrl() && !s.held(0xA5)) || s.held(0xA4);
     if (isTyping(code) && !shortcut && !typing) return;
     keys.push_back(keyName(code));
     add(std::move(keys), now);

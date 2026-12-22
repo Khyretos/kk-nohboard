@@ -10,11 +10,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 using namespace kk;
 
 namespace {
-const fs::path bundled = fs::path(KK_SOURCE) / "keyboards";
+// The folder with the source; KK_SOURCE is for tests that run on another computer than where they were built.
+const fs::path source = std::getenv("KK_SOURCE") ? std::getenv("KK_SOURCE") : KK_SOURCE, bundled = source / "keyboards";
 
 struct TempDir {
     fs::path path = fs::temp_directory_path() / ("kk-test-" + std::to_string(std::rand()) + std::to_string(size_t(this)));
@@ -141,6 +143,13 @@ TEST_CASE("national keyboards move the keys, a Russian one does not") {
     CHECK(forKeyboard('Z', Keyboard::German) == 'Y');
 }
 
+TEST_CASE("the numpad of Windows stays the numpad when Num Lock is off") {
+    int off[][2] = {{0x2D, 0x60}, {0x23, 0x61}, {0x28, 0x62}, {0x22, 0x63}, {0x25, 0x64}, {0x0C, 0x65},
+                    {0x27, 0x66}, {0x24, 0x67}, {0x26, 0x68}, {0x21, 0x69}, {0x2E, 0x6E}};
+    for (auto [sent, key] : off) CHECK(fromWindows(sent, 0x50, false) == key);
+    CHECK(fromWindows(0x25, 0x4B, true) == 0x25); // the arrow itself
+}
+
 TEST_CASE("text follows Shift and Caps Lock") {
     State s;
     Element a = key(1, {'A'}, "a", "A", true), one = key(2, {'1'}, "1", "!");
@@ -216,6 +225,20 @@ TEST_CASE("prompts show shortcuts, not what is typed") {
     CHECK(p.list().empty());
 }
 
+TEST_CASE("a key that stays lit is not a key that is held") {
+    State s;
+    s.options.pressHold = 500;
+    Prompts p;
+    p.typing = true;
+    auto press = [&](int code, bool down, uint64_t now) { s.key(code, down, now), p.key(code, down, s, now); };
+    press(0xA2, true, 0), press('S', true, 10), press('S', false, 20), press(0xA2, false, 30);
+    CHECK(s.keyDown(0xA2));
+    CHECK_FALSE(s.held(0xA2));
+    press('A', true, 100);
+    REQUIRE(p.list().size() == 2);
+    CHECK(p.list()[1].keys == std::vector<std::string>{"A"}); // not Ctrl + A
+}
+
 TEST_CASE("the keyboards in the program are unpacked, own files stay") {
     TempDir dir;
     fs::path own = dir.path / "Normal" / "us_qwerty" / "keyboard.json";
@@ -241,7 +264,7 @@ TEST_CASE("the keyboards in the program are unpacked, own files stay") {
 
 TEST_CASE("import finds keyboards at every depth") {
     TempDir a, b, c, d;
-    CHECK(Library(a.path).import(fs::path(KK_SOURCE)) == 63);
+    CHECK(Library(a.path).import(source) == 63);
     CHECK(Library(b.path).import(bundled) == 63);
     Library one(c.path);
     CHECK(one.import(bundled / "khyretos" / "sofle-left") == 1);

@@ -33,6 +33,7 @@ jobs:
           & $env:MSYS2_BASH -lc 'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && strip build/kk-nohboard.exe'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Also opens the program and uses it, with keys that Windows itself sends.
       - name: Test
         run: |
           & $env:MSYS2_BASH -lc 'ctest --test-dir build --output-on-failure'

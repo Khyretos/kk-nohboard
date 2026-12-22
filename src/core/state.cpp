@@ -88,6 +88,11 @@ bool State::keyDown(int code) const {
     }
 }
 
+bool State::held(int code) const {
+    auto it = keys_.find(code);
+    return it != keys_.end() && !it->second.released;
+}
+
 int State::scrollCount(int dir) const { return dir >= 0 && dir < 4 ? wheel_[size_t(dir)].count : 0; }
 
 bool State::pressed(const Element& e, const Layout& l) const {
@@ -116,7 +121,7 @@ bool State::pressed(const Element& e, const Layout& l) const {
 
 const std::string& State::textOf(const Element& e) const {
     if (e.kind != Kind::Key) return e.text;
-    bool sh = shift(), caps = caps_;
+    bool sh = keyDown(0xA0) || keyDown(0xA1) || keyDown(0x10), caps = caps_;
     if (options.caps != Caps::Follow) {
         caps = options.caps == Caps::Upper;
         sh = sh && (e.changeOnCaps ? options.shiftForLetters : options.shiftForSymbols);

@@ -3,7 +3,7 @@
 
 # ---- Linux ----
 # An older Ubuntu, so that the program also starts on older systems.
-FROM ubuntu:22.04 AS linux-build
+FROM ubuntu:22.04 AS linux-tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build pkg-config wget ca-certificates file librsvg2-bin squashfs-tools \
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev \
@@ -11,8 +11,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgles2-mesa-dev libdrm-dev libgbm-dev libdbus-1-dev libibus-1.0-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
+
+# All tests on a hidden desktop. Fails when they go through less than 85% of the code.
+FROM linux-tools AS test-run
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 xvfb weston xkb-data libgl1-mesa-dri fonts-dejavu-core fonts-liberation && rm -rf /var/lib/apt/lists/*
 COPY . .
-RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKK_WERROR=ON -DCMAKE_INSTALL_PREFIX=/usr \
+RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKK_WERROR=ON -DKK_COVERAGE=ON && cmake --build /build
+RUN tests/all.sh /build >/tests.txt 2>&1 || { cat /tests.txt; exit 1; }; tail -n 45 /tests.txt
+
+FROM scratch AS test
+COPY --from=test-run /tests.txt /
+
+FROM linux-tools AS linux-build
+COPY . .
+RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKK_WERROR=ON -DKK_UI_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr \
         -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" \
     && cmake --build /build && ctest --test-dir /build --output-on-failure
 
@@ -34,7 +47,7 @@ WORKDIR /src
 COPY . .
 RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKK_WERROR=ON -DCMAKE_TOOLCHAIN_FILE=/src/cmake/mingw.cmake \
     && cmake --build /build \
-    && mkdir /out && cp /build/kk-nohboard.exe /build/kk-tests.exe /out/ \
+    && mkdir /out && cp /build/kk-nohboard.exe /build/kk-core-tests.exe /build/kk-ui-tests.exe /out/ \
     && x86_64-w64-mingw32-strip /out/*.exe
 
 FROM scratch AS windows

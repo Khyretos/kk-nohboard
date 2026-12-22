@@ -536,20 +536,6 @@ size_t App::picture() const {
     return h;
 }
 
-void App::drawBoardWindow() {
-    boardDirty_ = false;
-    int w = 0, h = 0;
-    SDL_GetRenderOutputSize(board->renderer, &w, &h);
-    BoardView v = boardView(&state);
-    // The window may have been given another size by the desktop: fill it and stay in proportion.
-    v.scale = std::min(float(w) / float(doc.layout.width), float(h) / float(doc.layout.height));
-    v.at = {(float(w) - v.scale * float(doc.layout.width)) / 2, (float(h) - v.scale * float(doc.layout.height)) / 2};
-    ImVec4 clear{0, 0, 0, 0};
-    if (settings.background == Settings::OwnColor) clear = {settings.ownColor.r / 255.f, settings.ownColor.g / 255.f, settings.ownColor.b / 255.f, 1};
-    if (settings.background == Settings::FromStyle) clear = {doc.style.background.r / 255.f, doc.style.background.g / 255.f, doc.style.background.b / 255.f, 1};
-    board->draw([&] { drawBoard(ImGui::GetBackgroundDrawList(), *board, v); }, clear);
-}
-
 namespace {
 struct PromptPainter {
     App& a;
@@ -639,12 +625,24 @@ void drawPromptList(App& a, Surface& s, uint64_t now) {
 }
 } // namespace
 
-void App::drawPrompts() {
-    promptsDirty_ = false;
-    uint64_t now = SDL_GetTicks();
-    promptWindow->draw([&] {
-        if (now >= promptsFrom_) drawPromptList(*this, *promptWindow, now);
-    }, {0, 0, 0, 0});
+void App::paint(Surface& s) {
+    if (&s == panel.get()) return panel->draw([&] { drawPanel(); }, ui::theme().bg);
+    if (&s == promptWindow.get()) {
+        uint64_t now = SDL_GetTicks();
+        return s.draw([&] {
+            if (now >= promptsFrom_) drawPromptList(*this, s, now);
+        }, {0, 0, 0, 0});
+    }
+    int w = 0, h = 0;
+    SDL_GetRenderOutputSize(board->renderer, &w, &h);
+    BoardView v = boardView(&state);
+    // The window may have been given another size by the desktop: fill it and stay in proportion.
+    v.scale = std::min(float(w) / float(doc.layout.width), float(h) / float(doc.layout.height));
+    v.at = {(float(w) - v.scale * float(doc.layout.width)) / 2, (float(h) - v.scale * float(doc.layout.height)) / 2};
+    ImVec4 clear{0, 0, 0, 0};
+    if (settings.background == Settings::OwnColor) clear = {settings.ownColor.r / 255.f, settings.ownColor.g / 255.f, settings.ownColor.b / 255.f, 1};
+    if (settings.background == Settings::FromStyle) clear = {doc.style.background.r / 255.f, doc.style.background.g / 255.f, doc.style.background.b / 255.f, 1};
+    board->draw([&] { drawBoard(ImGui::GetBackgroundDrawList(), *board, v); }, clear);
 }
 
 // ---- keys ----
@@ -666,7 +664,7 @@ void App::key(int code, bool down, uint64_t now) {
 #ifndef _WIN32
     code = forKeyboard(code, national_);
 #endif
-    bool isNew = down && !state.keyDown(code);
+    bool isNew = down && !state.held(code);
     state.key(code, down, now);
     if (isNew) energy = std::min(1.f, energy + 0.35f);
     if (record != Record::None) {
@@ -686,7 +684,7 @@ void App::key(int code, bool down, uint64_t now) {
         return;
     }
     if (settings.prompts && (isNew || !down)) prompts.key(code, down, state, now), promptsDirty_ = true;
-    bool all = !settings.panelKeys.empty() && std::all_of(settings.panelKeys.begin(), settings.panelKeys.end(), [&](int c) { return state.keyDown(c); });
+    bool all = !settings.panelKeys.empty() && std::all_of(settings.panelKeys.begin(), settings.panelKeys.end(), [&](int c) { return state.held(c); });
     if (all && !hotkeyHeld_) panel ? closePanel() : openPanel();
     hotkeyHeld_ = all;
 }
@@ -771,6 +769,13 @@ void App::event(const SDL_Event& e) {
 int App::run() {
     detectKeyboard();
     if (!options.shot.empty()) return shot();
+    start();
+    while (!quit_) step();
+    finish();
+    return 0;
+}
+
+void App::start() {
     createBoard();
     placePrompts();
     if (settings.firstRun || options.panel) openPanel();
@@ -783,79 +788,81 @@ int App::run() {
     }, &wakeEvent_);
 #endif
     input.start();
+}
 
-    while (!quit_) {
-        // Sleep until something happens or until there is something to finish.
-        uint64_t now = SDL_GetTicks();
-        int64_t wait = -1;
-        auto within = [&](int64_t ms) { wait = wait < 0 ? std::max<int64_t>(ms, 0) : std::min(wait, std::max<int64_t>(ms, 0)); };
-        if (boardDirty_ || promptsDirty_ || promptsApply_) within(0);
-        if (settle_ > 0) within(int64_t(settleAt_) - int64_t(now));
-        if (again_ > 0) within(int64_t(againAt_) - int64_t(now));
-        if (int t = state.nextTick(now); t >= 0) within(t);
-        if (saveAt_) within(int64_t(saveAt_) - int64_t(now));
-        if (settings.prompts && !prompts.list().empty()) {
-            uint64_t until = UINT64_MAX;
-            for (auto& p : prompts.list()) {
-                bool moving = now < p.at + 120 || now >= p.at + prompts.showMs;
-                until = std::min(until, moving ? now + 16 : p.at + prompts.showMs);
-            }
-            within(int64_t(until - now));
-            if (now < promptsFrom_) within(int64_t(promptsFrom_ - now));
+void App::step() {
+    // Sleep until something happens or until there is something to finish.
+    uint64_t now = SDL_GetTicks();
+    int64_t wait = -1;
+    auto within = [&](int64_t ms) { wait = wait < 0 ? std::max<int64_t>(ms, 0) : std::min(wait, std::max<int64_t>(ms, 0)); };
+    if (boardDirty_ || promptsDirty_ || promptsApply_) within(0);
+    if (settle_ > 0) within(int64_t(settleAt_) - int64_t(now));
+    if (again_ > 0) within(int64_t(againAt_) - int64_t(now));
+    if (int t = state.nextTick(now); t >= 0) within(t);
+    if (saveAt_) within(int64_t(saveAt_) - int64_t(now));
+    if (settings.prompts && !prompts.list().empty()) {
+        uint64_t until = UINT64_MAX;
+        for (auto& p : prompts.list()) {
+            bool moving = now < p.at + 120 || now >= p.at + prompts.showMs;
+            until = std::min(until, moving ? now + 16 : p.at + prompts.showMs);
         }
-        bool panelOn = panel && panel->visible();
-        if (panelOn && panelFrames_ > 0) within(0);
-        else if (panelOn && (settings.animations || now / 1000.0 < messageUntil)) within(int64_t(nextPanel_) - int64_t(now));
+        within(int64_t(until - now));
+        if (now < promptsFrom_) within(int64_t(promptsFrom_ - now));
+    }
+    bool panelOn = panel && panel->visible();
+    if (panelOn && panelFrames_ > 0) within(0);
+    else if (panelOn && (settings.animations || now / 1000.0 < messageUntil)) within(int64_t(nextPanel_) - int64_t(now));
 
-        SDL_Event e;
-        if (wait < 0 ? SDL_WaitEvent(&e) : SDL_WaitEventTimeout(&e, Sint32(std::min<int64_t>(wait, 60000)))) {
-            do event(e);
-            while (!quit_ && SDL_PollEvent(&e));
-        }
-        if (quit_) break;
+    SDL_Event e;
+    if (wait < 0 ? SDL_WaitEvent(&e) : SDL_WaitEventTimeout(&e, Sint32(std::min<int64_t>(wait, 60000)))) {
+        do event(e);
+        while (!quit_ && SDL_PollEvent(&e));
+    }
+    if (quit_) return;
 
-        if (promptsApply_) placePrompts();
-        now = SDL_GetTicks();
-        state.tick(now);
-        if (size_t p = picture(); p != lastPicture_) lastPicture_ = p, boardDirty_ = true;
-        if (settle_ > 0 && now >= settleAt_) settlePrompts();
-        if (again_ > 0 && now >= againAt_) --again_, againAt_ = now + 120, boardDirty_ = true;
-        if (boardDirty_ && board->visible()) drawBoardWindow(), SDL_RenderPresent(board->renderer);
-        boardDirty_ = false;
+    if (promptsApply_) placePrompts();
+    now = SDL_GetTicks();
+    state.tick(now);
+    if (size_t p = picture(); p != lastPicture_) lastPicture_ = p, boardDirty_ = true;
+    if (settle_ > 0 && now >= settleAt_) settlePrompts();
+    if (again_ > 0 && now >= againAt_) --again_, againAt_ = now + 120, boardDirty_ = true;
+    if (boardDirty_ && board->visible()) paint(*board), SDL_RenderPresent(board->renderer);
+    boardDirty_ = false;
 
-        if (promptWindow) {
-            bool moving = prompts.tick(now);
-            for (auto& p : prompts.list()) moving |= now < p.at + 150 || now >= p.at + prompts.showMs;
-            // Asked again here: confirming the place takes a moment.
-            bool early = SDL_GetTicks() < promptsFrom_;
-            if (moving || promptsDirty_ || (promptsLate_ && !early)) drawPrompts(), SDL_RenderPresent(promptWindow->renderer);
-            promptsLate_ = early && !prompts.list().empty();
-        }
-        promptsDirty_ = false;
+    if (promptWindow) {
+        bool moving = prompts.tick(now);
+        for (auto& p : prompts.list()) moving |= now < p.at + 150 || now >= p.at + prompts.showMs;
+        // Asked again here: confirming the place takes a moment.
+        bool early = SDL_GetTicks() < promptsFrom_;
+        if (moving || promptsDirty_ || (promptsLate_ && !early)) paint(*promptWindow), SDL_RenderPresent(promptWindow->renderer);
+        promptsLate_ = early && !prompts.list().empty();
+    }
+    promptsDirty_ = false;
 
-        if (panel && panel->visible() && (panelFrames_ > 0 || now >= nextPanel_)) {
-            if (panelFrames_ > 0) --panelFrames_;
-            // 30 pictures a second for the movement; slower when another program is in front.
-            nextPanel_ = now + (SDL_GetWindowFlags(panel->window) & SDL_WINDOW_INPUT_FOCUS ? 33 : 66);
-            energy *= 0.86f;
-            panel->draw([&] { drawPanel(); }, ui::theme().bg);
-            if (!ImGui::IsAnyItemActive()) closeStep();
-            SDL_RenderPresent(panel->renderer);
-        }
-        if (saveAt_ && now >= saveAt_) {
-            saveAt_ = 0;
-            try {
-                writeFile(library.root().parent_path() / "settings.json", settings.dump());
-            } catch (const std::exception& x) {
-                say(x.what());
-            }
+    if (panel && panel->visible() && (panelFrames_ > 0 || now >= nextPanel_)) {
+        if (panelFrames_ > 0) --panelFrames_;
+        // 30 pictures a second for the movement; slower when another program is in front.
+        nextPanel_ = now + (SDL_GetWindowFlags(panel->window) & SDL_WINDOW_INPUT_FOCUS ? 33 : 66);
+        energy *= 0.86f;
+        paint(*panel);
+        if (!ImGui::IsAnyItemActive()) closeStep();
+        SDL_RenderPresent(panel->renderer);
+    }
+    if (saveAt_ && now >= saveAt_) {
+        saveAt_ = 0;
+        try {
+            writeFile(library.root().parent_path() / "settings.json", settings.dump());
+        } catch (const std::exception& x) {
+            say(x.what());
         }
     }
+}
+
+void App::finish() {
     try {
         writeFile(library.root().parent_path() / "settings.json", settings.dump());
     } catch (const std::exception&) {
     }
-    return 0;
 }
 
 int App::shot() {
@@ -886,12 +893,12 @@ int App::shot() {
         s = promptWindow.get();
         for (int k : options.keys) state.key(k, true, 0), prompts.key(k, true, state, SDL_GetTicks() - 200);
         SDL_ShowWindow(s->window), SDL_SyncWindow(s->window);
-        drawPrompts();
+        paint(*s);
     } else {
         createBoard();
         s = board.get();
         SDL_SyncWindow(s->window);
-        drawBoardWindow();
+        paint(*s);
     }
     return s->save(options.shot) ? 0 : 1;
 }

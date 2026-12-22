@@ -407,7 +407,7 @@ void pageSettings(App& a) {
         note("KK NohBoard " KK_VERSION " is based on NohBoard by Eric \"ThoNohT\" Bataille and everyone who helped on it. Free software under the GNU GPL 2.");
         if (button("original", "The original", Icon::Link, half)) SDL_OpenURL("https://github.com/ThoNohT/NohBoard");
         same();
-        if (button("credits", "All credits", Icon::Heart, half)) SDL_OpenURL("https://github.com/Khyretos/nohboard-qt#credits");
+        if (button("credits", "All credits", Icon::Heart, half)) SDL_OpenURL("https://github.com/Khyretos/kk-nohboard#credits");
     }
     if (window) a.applyWindow(), a.settingsChanged();
     if (keys) a.applyKeys(), a.settingsChanged();

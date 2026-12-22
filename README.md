@@ -83,13 +83,15 @@ Without Docker you need CMake 3.22, Ninja and GCC 11 or Clang 14 (on Windows: Mi
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
 ```
 
+The tests open the program on your screen and use it. `packaging/build.sh test` does that on a hidden one, and fails when the tests go through less than 85% of the code (now 96%).
+
 | Folder | What is in it |
 |---|---|
 | `src/core` | layouts, styles, key codes, settings; no window needed |
 | `src/input` | reading keyboard and mouse, one file per system |
 | `src/app` | the keyboard window, key prompts and control panel |
 | `keyboards` | the included keyboards |
-| `tests` | checks that every included keyboard and style loads and saves unchanged |
+| `tests` | uses the program as a person does, and checks that every included keyboard and style loads and saves unchanged |
 
 ## Credits
 

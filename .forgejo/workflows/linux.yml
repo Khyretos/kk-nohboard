@@ -15,8 +15,11 @@ jobs:
       - name: Checkout
         uses: https://code.forgejo.org/actions/checkout@v7
 
-      # Builds, runs the tests and makes the AppImage.
-      - name: Build and test
+      # Opens the program on a hidden desktop and uses it. Fails when less than 85% of the code is tested.
+      - name: Test
+        run: packaging/build.sh test
+
+      - name: Make the AppImage
         run: packaging/build.sh linux
 
       - name: Upload artifact
