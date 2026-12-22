@@ -29,6 +29,8 @@ bool setClickThrough(SDL_Window* w, bool on) {
     return true;
 }
 
+void endWithDesktop() {}
+
 std::filesystem::path dataDir() { return known(FOLDERID_LocalAppData) / "Kreative Kompas" / "KK NohBoard"; }
 std::vector<std::filesystem::path> oldDataDirs() {
     auto roaming = known(FOLDERID_RoamingAppData);

@@ -13,6 +13,8 @@ bool setClickThrough(SDL_Window* w, bool on) {
     return window != nil;
 }
 
+void endWithDesktop() {}
+
 std::filesystem::path dataDir() { return home() / "Library/Application Support/KK NohBoard"; }
 std::vector<std::filesystem::path> oldDataDirs() {
     return {home() / "Library/Application Support/NohBoard/NohBoard Qt", home() / "Library/Application Support/NohBoard"};

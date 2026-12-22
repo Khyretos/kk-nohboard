@@ -1,4 +1,5 @@
 #include "app.h"
+#include "platform/platform.h"
 
 #include <SDL3/SDL_main.h>
 
@@ -49,6 +50,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "Can't start the graphics: %s\n", SDL_GetError());
         return 1;
     }
+    kk::endWithDesktop();
     SDL_EnableScreenSaver();
     int code = 1;
     try {

@@ -440,7 +440,9 @@ void App::placePrompts() {
     if (!isNew) SDL_SetWindowSize(w, pw, ph), SDL_SetWindowPosition(w, x, y);
     if (isNew) {
         SDL_ShowWindow(w);
-        settle_ = 3, settleAt_ = SDL_GetTicks() + 150;
+        settle_ = isX11() && desktop != Desktop::Other ? 3 : 0;
+        settleAt_ = SDL_GetTicks() + 150;
+        promptsFrom_ = settle_ ? settleAt_ + 50 : 0;
     }
     setClickThrough(w, !placingPrompts);
     promptsDirty_ = true;
@@ -448,15 +450,21 @@ void App::placePrompts() {
 }
 
 // Hyprland can miss where a window went while it opened. It only looks again when the window moves,
-// so it is moved a little and back. Nothing is drawn in it yet.
+// so it is moved a little and back. That is only done while the window is empty.
 void App::settlePrompts() {
-    --settle_, settleAt_ = SDL_GetTicks() + 300;
-    if (!promptWindow || grab_ || !isX11() || desktop == Desktop::Other) return;
+    uint64_t now = SDL_GetTicks();
+    if (settle_ < 3 && !prompts.list().empty()) {
+        settleAt_ = now + 300;
+        return;
+    }
+    --settle_, settleAt_ = now + 300;
+    if (!promptWindow || grab_ || placingPrompts) return;
     SDL_Window* w = promptWindow->window;
     SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y + 8);
     SDL_SyncWindow(w);
     SDL_SetWindowPosition(w, promptAt_.x, promptAt_.y);
     SDL_SyncWindow(w);
+    promptsFrom_ = SDL_GetTicks() + 50; // Hyprland needs a moment to follow
 }
 
 void App::applyTheme() {
@@ -634,7 +642,9 @@ void drawPromptList(App& a, Surface& s, uint64_t now) {
 void App::drawPrompts() {
     promptsDirty_ = false;
     uint64_t now = SDL_GetTicks();
-    promptWindow->draw([&] { drawPromptList(*this, *promptWindow, now); }, {0, 0, 0, 0});
+    promptWindow->draw([&] {
+        if (now >= promptsFrom_) drawPromptList(*this, *promptWindow, now);
+    }, {0, 0, 0, 0});
 }
 
 // ---- keys ----
@@ -791,6 +801,7 @@ int App::run() {
                 until = std::min(until, moving ? now + 16 : p.at + prompts.showMs);
             }
             within(int64_t(until - now));
+            if (now < promptsFrom_) within(int64_t(promptsFrom_ - now));
         }
         bool panelOn = panel && panel->visible();
         if (panelOn && panelFrames_ > 0) within(0);
@@ -815,7 +826,10 @@ int App::run() {
         if (promptWindow) {
             bool moving = prompts.tick(now);
             for (auto& p : prompts.list()) moving |= now < p.at + 150 || now >= p.at + prompts.showMs;
-            if (moving || promptsDirty_) drawPrompts(), SDL_RenderPresent(promptWindow->renderer);
+            // Asked again here: confirming the place takes a moment.
+            bool early = SDL_GetTicks() < promptsFrom_;
+            if (moving || promptsDirty_ || (promptsLate_ && !early)) drawPrompts(), SDL_RenderPresent(promptWindow->renderer);
+            promptsLate_ = early && !prompts.list().empty();
         }
         promptsDirty_ = false;
 

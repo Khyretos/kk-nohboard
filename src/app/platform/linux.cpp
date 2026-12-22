@@ -3,6 +3,7 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/shape.h>
 #include <dlfcn.h>
+#include <unistd.h>
 #include <wayland-client-core.h>
 
 #include <cstdlib>
@@ -107,6 +108,13 @@ bool setClickThrough(SDL_Window* w, bool on) {
     auto* dpy = static_cast<wl_display*>(SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr));
     auto* surface = static_cast<wl_proxy*>(SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
     return dpy && surface && throughWayland(dpy, surface, on);
+}
+
+void endWithDesktop() {
+    void* x11 = dlopen("libX11.so.6", RTLD_LAZY);
+    auto set = reinterpret_cast<decltype(&XSetIOErrorHandler)>(x11 ? dlsym(x11, "XSetIOErrorHandler") : nullptr);
+    // Not exit(): that cleans up under threads that are still running.
+    if (set) set([](Display*) -> int { _exit(1); });
 }
 
 std::filesystem::path dataDir() { return xdgData() / "kk-nohboard"; }

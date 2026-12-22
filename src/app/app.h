@@ -141,6 +141,8 @@ private:
     int settle_ = 0; // how often the place of new key prompts must still be confirmed
     uint64_t settleAt_ = 0;
     SDL_Point promptAt_{};
+    uint64_t promptsFrom_ = 0; // a key pressed while the place is confirmed is shown just after it
+    bool promptsLate_ = false;
     // Some Wayland desktops put a window in the wrong place until it has drawn a few times.
     int again_ = 0;
     uint64_t againAt_ = 0;
