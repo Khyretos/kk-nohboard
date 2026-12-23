@@ -82,6 +82,21 @@ TEST_CASE("without permission it says so and starts by itself later") {
     CHECK(w.level(InputStatus::Working));
 }
 
+TEST_CASE("it can stop in the moment that it starts") {
+    for (int i = 0; i < 200; ++i) {
+        {
+            std::lock_guard l(standin::mutex);
+            standin::forget = 1;
+        }
+        Watch w;
+        w.input.start();
+        if (i % 2) REQUIRE(w.level(InputStatus::Working));
+        w.input.stop();
+    }
+    std::lock_guard l(standin::mutex);
+    standin::forget = 0, standin::stopped = false;
+}
+
 TEST_CASE("it can stop while it waits for permission") {
     standin::allowed = false;
     Watch w;

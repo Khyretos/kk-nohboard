@@ -15,14 +15,22 @@ namespace {
 
 class MacReader : public Input::Reader {
 public:
-    explicit MacReader(Input& in) : in_(in), thread_([this] { run(); }) {}
+    explicit MacReader(Input& in) : in_(in), thread_([this] {
+        run();
+        std::lock_guard l(mutex_);
+        loop_ = nullptr, ended_ = true;
+        wait_.notify_all();
+    }) {}
     ~MacReader() override {
         {
-            std::lock_guard l(mutex_);
+            std::unique_lock l(mutex_);
             stop_ = true;
-            if (loop_) CFRunLoopStop(loop_);
+            wait_.notify_all();
+            // Asked until it has stopped: macOS forgets it when the loop is about to run but doesn't yet.
+            do {
+                if (loop_) CFRunLoopStop(loop_);
+            } while (!wait_.wait_for(l, std::chrono::milliseconds(20), [this] { return ended_; }));
         }
-        wait_.notify_all();
         thread_.join();
     }
 
@@ -30,7 +38,7 @@ private:
     Input& in_;
     std::mutex mutex_;
     std::condition_variable wait_;
-    bool stop_ = false;
+    bool stop_ = false, ended_ = false;
     CFRunLoopRef loop_ = nullptr;
     CFMachPortRef tap_ = nullptr;
     std::thread thread_;
@@ -60,10 +68,12 @@ private:
         CFRunLoopAddSource(loop_, source, kCFRunLoopCommonModes);
         in_.setStatus(InputStatus::Working, "");
         locks(CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState));
-        for (bool on = true; on;) {
+        for (;;) {
+            {
+                std::lock_guard l(mutex_);
+                if (stop_) break;
+            }
             CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1e9, false);
-            std::lock_guard l(mutex_);
-            on = !stop_;
         }
         CFRelease(source);
         CFRelease(tap_);
