@@ -144,6 +144,7 @@ Surface::Surface(const Options& o) : events_(o.events) {
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, o.w);
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, o.h);
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, Sint64(o.flags | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN));
+    if (o.menuOf) SDL_SetPointerProperty(p, SDL_PROP_WINDOW_CREATE_PARENT_POINTER, o.menuOf), SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_MENU_BOOLEAN, true);
     window = SDL_CreateWindowWithProperties(p);
     SDL_DestroyProperties(p);
     if (!window) throw std::runtime_error(std::string("Can't open a window: ") + SDL_GetError());

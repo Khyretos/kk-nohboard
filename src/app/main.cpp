@@ -1,17 +1,33 @@
 #include "app.h"
+#include "platform/door.h"
 #include "platform/platform.h"
 
 #include <SDL3/SDL_main.h>
 
 #include <cstring>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace {
+// Gives the text a place to appear: on Windows a program with windows has none.
+void openConsole() {
+#ifdef _WIN32
+    HANDLE out = GetStdHandle(STD_ERROR_HANDLE);
+    if (out && out != INVALID_HANDLE_VALUE && GetFileType(out) != FILE_TYPE_UNKNOWN) return; // it goes to a file
+    if (!AttachConsole(ATTACH_PARENT_PROCESS)) AllocConsole();
+    if (std::freopen("CONOUT$", "w", stdout) && std::freopen("CONOUT$", "w", stderr)) SetConsoleOutputCP(CP_UTF8);
+#endif
+}
+
 const char* const kHelp = "KK NohBoard " KK_VERSION "\n"
                           "Shows your keyboard and mouse on the screen.\n\n"
                           "  --panel       open the control panel at the start\n"
                           "  --data DIR    keep settings and keyboards in another folder\n"
+                          "  --debug       tell what the program does, never which keys are pressed\n"
                           "  --version     show the version\n\n"
-                          "For pictures: --shot FILE.png [--of board|panel|prompts] [--view layouts|look|edit|settings]\n"
+                          "For pictures: --shot FILE.png [--of board|menu|panel|prompts] [--view layouts|look|edit|settings]\n"
                           "  [--theme kompas-dark|kompas-light|dark|light] [--keys 65,83] [--size 1120x860]\n";
 }
 
@@ -22,6 +38,7 @@ int main(int argc, char** argv) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (a == "--panel") o.panel = true;
+        else if (a == "--debug") o.debug = true;
         else if (a == "--data") o.data = kk::fromUtf8(next());
         else if (a == "--shot") o.shot = kk::fromUtf8(next());
         else if (a == "--of") o.shotOf = next();
@@ -35,6 +52,12 @@ int main(int argc, char** argv) {
             std::fputs(a == "--version" ? "KK NohBoard " KK_VERSION "\n" : kHelp, stdout);
             return a == "--version" || a == "--help" || a == "-h" ? 0 : 2;
         }
+    }
+
+    if (o.debug) openConsole();
+    if (o.shot.empty() && kk::Door::knock(o.data.empty() ? kk::dataDir() : o.data)) {
+        if (o.debug) std::fputs("The keyboard that was hidden is shown again.\n", stderr);
+        return 0;
     }
 
     SDL_SetAppMetadata("KK NohBoard", KK_VERSION, "kk-nohboard");

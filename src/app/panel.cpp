@@ -81,10 +81,13 @@ void header(App& a, float width) {
     float right = width - pad, y = (h - bh) / 2;
     const char* label = a.settings.prompts ? "Key prompts on" : "Key prompts off";
     float bw = em(11);
-    ImGui::SetCursorScreenPos({right - bw - 2 * (bh + gapSize()), y});
+    ImGui::SetCursorScreenPos({right - bw - 3 * (bh + gapSize()), y});
     if (button("prompts", label, Icon::Prompt, bw, a.settings.prompts ? Tone::Chosen : Tone::Normal))
         a.settings.prompts = !a.settings.prompts, a.applyPrompts(), a.settingsChanged();
     tip("Shows shortcuts such as Ctrl + S large on the screen while you press them. Made for tutorials.");
+    same();
+    if (iconButton("shown", a.boardShown() ? Icon::Eye : Icon::EyeOff, a.boardShown() ? "Hide the keyboard" : "Show the keyboard", a.boardShown() ? Tone::Normal : Tone::Chosen))
+        a.showBoard(!a.boardShown());
     same();
     if (iconButton("theme", Icon::Theme, "Colours of this panel")) ImGui::OpenPopup("themes");
     ImGui::SetNextWindowPos({right - em(13), y + bh + em(0.4f)});
@@ -103,7 +106,7 @@ void header(App& a, float width) {
     }
     ImGui::PopStyleVar();
     same();
-    if (iconButton("quit", Icon::Quit, "Quit KK NohBoard")) a.quit();
+    if (iconButton("quit", Icon::Quit, "Quit KK NohBoard (Ctrl + Q)")) a.quit();
 }
 
 void access(App& a) {
@@ -307,6 +310,7 @@ void App::drawPanel() {
     if (!io.WantTextInput && io.KeyCtrl) {
         if (ImGui::IsKeyPressed(ImGuiKey_Z)) io.KeyShift ? redo() : undo();
         if (ImGui::IsKeyPressed(ImGuiKey_Y)) redo();
+        if (ImGui::IsKeyPressed(ImGuiKey_Q, false) && record == Record::None) quit();
         if (ImGui::IsKeyPressed(ImGuiKey_S) && doc.changed()) save();
     }
 }

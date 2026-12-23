@@ -118,6 +118,7 @@ struct Person {
             e.type = SDL_EVENT_WINDOW_OCCLUDED, e.window.windowID = SDL_GetWindowID(app.panel ? app.panel->window : nullptr);
             post(e);
             if (app.panel) app.panel->context->TestEngineHookItems = true;
+            if (app.menu) app.menu->context->TestEngineHookItems = true;
             app.step();
             now += 5;
         }
@@ -154,6 +155,38 @@ struct Person {
     void dragTo(ImVec2 from, ImVec2 to) {
         move(from), press(true);
         move({(from.x + to.x) / 2, (from.y + to.y) / 2}), move(to), press(false), turns(3), rest();
+    }
+
+    // In the menu of the keyboard, or anywhere in another window than the panel.
+    ImVec2 inMenu(const char* item) {
+        turns(4);
+        app.menu->use();
+        ImGuiWindow* w = ImGui::FindWindowByName("menu");
+        REQUIRE(w);
+        auto it = controls.find({ImGui::GetCurrentContext(), ImHashStr(item, 0, w->ID)});
+        REQUIRE_MESSAGE(it != controls.end(), "not in the menu: " << item);
+        return it->second.box.GetCenter();
+    }
+    void mouseOn(SDL_Window* w, Uint32 type, ImVec2 p, int button = 0) {
+        SDL_Event e{};
+        e.type = type;
+        if (type == SDL_EVENT_MOUSE_MOTION) e.motion.windowID = SDL_GetWindowID(w), e.motion.x = p.x, e.motion.y = p.y;
+        else e.button.windowID = SDL_GetWindowID(w), e.button.button = Uint8(button), e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN, e.button.x = p.x, e.button.y = p.y;
+        post(e), turns(2);
+    }
+    void openMenu() { mouseOn(app.board->window, SDL_EVENT_MOUSE_BUTTON_UP, {5, 5}, SDL_BUTTON_RIGHT); }
+    void pick(const char* item, bool works = true) {
+        openMenu();
+        REQUIRE(app.menu);
+        ImVec2 p = inMenu(item);
+        SDL_Window* w = app.menu->window;
+        int x = 0, y = 0;
+        SDL_GetWindowPosition(w, &x, &y), mouse = {float(x) + p.x, float(y) + p.y};
+        mouseOn(w, SDL_EVENT_MOUSE_MOTION, p), mouseOn(w, SDL_EVENT_MOUSE_BUTTON_DOWN, p, SDL_BUTTON_LEFT);
+        if (app.menu) mouseOn(w, SDL_EVENT_MOUSE_BUTTON_UP, p, SDL_BUTTON_LEFT);
+        turns(4);
+        CHECK(!app.menu == works); // it goes away when something is chosen
+        app.menu.reset();
     }
 
     // ---- controls, named by the path to them: window > card > control ----
@@ -618,11 +651,11 @@ TEST_CASE("settings: every switch does what it says") {
     CHECK(std::string(SDL_GetWindowTitle(p.app.board->window)) == "Kim's keys");
 
     p.slide(k + "Keep keys lit", 1);
-    CHECK(p.app.state.options.pressHold == 500);
+    CHECK(p.app.state.options.pressHold == 1000);
     p.slide(k + "Keep the wheel lit", 1);
     CHECK(p.app.state.options.scrollHold == 1000);
     p.slide(k + "Mouse sensitivity", 1);
-    CHECK(s.mouseSensitivity == 200);
+    CHECK(s.mouseSensitivity == 500);
     p.click(k + "caps>Capitals");
     CHECK(p.app.state.options.caps == Caps::Upper);
     p.click(k + "Shift changes letters");
@@ -783,7 +816,7 @@ TEST_CASE("the keyboard window lights up what is pressed") {
     CHECK(p.until([&] { return a.state.speedX() == 0; }));
 }
 
-TEST_CASE("the keyboard window can be dragged, and opens the panel with the right button") {
+TEST_CASE("the keyboard window can be dragged, and closes the program") {
     Person p(kQuiet);
     App& a = p.app;
     auto send = [&](Uint32 type, int button, float x = 0, float y = 0) {
@@ -801,9 +834,6 @@ TEST_CASE("the keyboard window can be dragged, and opens the panel with the righ
         send(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT);
         CHECK(p.until([&] { return a.settings.x == 1600 && a.settings.y == 200; }));
     }
-    a.closePanel();
-    send(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT);
-    CHECK(a.panel);
     SDL_Event e{};
     e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED, e.window.windowID = SDL_GetWindowID(a.panel->window);
     post(e), p.turns(1);
@@ -812,6 +842,233 @@ TEST_CASE("the keyboard window can be dragged, and opens the panel with the righ
     e = {}, e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED, e.window.windowID = SDL_GetWindowID(a.board->window);
     post(e), p.turns(1);
     CHECK_FALSE(a.running());
+}
+
+TEST_CASE("the right button on the keyboard gives a menu") {
+    Person p(kQuiet);
+    App& a = p.app;
+    auto pageOf = [&](const char* item) {
+        a.closePanel(), p.turns(2);
+        p.pick(item);
+        REQUIRE(a.panel);
+        return a.view;
+    };
+    pageOf("Control panel");
+    CHECK(pageOf("Load a keyboard") == App::View::Layouts);
+    CHECK(pageOf("Colours and letters") == App::View::Look);
+    CHECK(pageOf("Settings") == App::View::Settings);
+    CHECK(pageOf("Edit this keyboard") == App::View::Edit);
+
+    // It goes away without doing anything: Escape, a click next to it, and one in another program.
+    p.openMenu();
+    SDL_Event e{};
+    e.type = SDL_EVENT_KEY_DOWN, e.key.windowID = SDL_GetWindowID(a.menu->window), e.key.key = SDLK_ESCAPE, e.key.down = true;
+    post(e), p.turns(1);
+    CHECK_FALSE(a.menu);
+    p.openMenu();
+    p.mouseOn(a.board->window, SDL_EVENT_MOUSE_BUTTON_DOWN, {3, 3}, SDL_BUTTON_MIDDLE);
+    CHECK_FALSE(a.menu);
+    p.openMenu(), p.wait(300);
+    CHECK(a.menu);
+    a.input.push({.type = InputEvent::Button, .code = 0, .down = true}), p.wait(150);
+    CHECK_FALSE(a.menu);
+    p.openMenu(), p.key(0x1B, true), p.key(0x1B, false); // Escape on a desktop that keeps the keyboard for another window
+    CHECK_FALSE(a.menu);
+
+    // Saving: only the keyboard, only the style, and both under another name.
+    std::string layout = readFile(a.library.layoutFile("Normal", "us_qwerty")), style = readFile(a.library.styleFile("Normal", "us_qwerty", "dark", false));
+    p.pick("Save keyboard", false), p.pick("Save style", false); // nothing to save: they do nothing
+    CHECK(readFile(a.library.layoutFile("Normal", "us_qwerty")) == layout);
+    p.first().text = "one", a.doc.style.background = {1, 2, 3}, a.touched(true, true), p.turns(2);
+    p.pick("Save keyboard");
+    CHECK_FALSE(a.doc.layoutChanged);
+    CHECK(a.doc.styleChanged);
+    CHECK(readFile(a.library.layoutFile("Normal", "us_qwerty")).find("\"one\"") != std::string::npos);
+    CHECK(readFile(a.library.styleFile("Normal", "us_qwerty", "dark", false)) == style);
+    p.pick("Save style");
+    CHECK_FALSE(a.doc.changed());
+    CHECK(readFile(a.library.styleFile("Normal", "us_qwerty", "dark", false)) != style);
+    a.closePanel(), p.pick("Save keyboard as"), p.turns(4);
+    p.type("popup>name", "mine"), p.click("popup>yes");
+    CHECK(a.library.find("My keyboards", "mine"));
+    a.closePanel(), p.pick("Save style as"), p.turns(4);
+    p.type("popup>name", "my look"), p.click("popup>yes");
+    CHECK(a.doc.styleName == "my look");
+
+    p.pick("Quit");
+    CHECK_FALSE(a.running());
+}
+
+TEST_CASE("the keyboard can be hidden, and always comes back") {
+    Person p(kQuiet);
+    App& a = p.app;
+    auto hidden = [&] { return bool(SDL_GetWindowFlags(a.board->window) & SDL_WINDOW_HIDDEN); };
+    CHECK_FALSE(Door::knock(p.dir.path)); // it isn't hidden: a second start is a second keyboard
+    int x = 0, y = 0;
+    a.settings.x = 300, a.settings.y = 200, a.settings.hasPosition = true;
+    SDL_SetWindowPosition(a.board->window, 300, 200), SDL_SyncWindow(a.board->window), p.turns(3);
+
+    a.closePanel();
+    p.pick("Hide keyboard");
+    CHECK(hidden());
+    CHECK_FALSE(a.boardShown());
+    CHECK(a.running());
+    p.key(65, true), p.key(65, false); // goes on without a window
+
+    // Start it again.
+    CHECK_FALSE(Door::knock(p.dir.path / "other"));
+    CHECK(Door::knock(p.dir.path));
+    CHECK(p.until([&] { return !hidden(); }));
+    CHECK(a.boardShown());
+    CHECK_FALSE(Door::knock(p.dir.path));
+    if (ownPlaces()) {
+        SDL_SyncWindow(a.board->window), p.turns(3);
+        SDL_GetWindowPosition(a.board->window, &x, &y);
+        CHECK(x == 300); CHECK(y == 200);
+    }
+    CHECK(bool(SDL_GetWindowFlags(a.board->window) & SDL_WINDOW_ALWAYS_ON_TOP));
+    CHECK(p.look(*a.board).w == a.doc.layout.width);
+
+    // The panel, which the keys can always open.
+    p.combo({0xA2, 0xA4, 'K'});
+    REQUIRE(a.panel);
+    p.click("panel>shown");
+    CHECK(hidden());
+    CHECK(a.message.rfind("The keyboard is hidden", 0) == 0);
+    p.click("panel>shown");
+    CHECK_FALSE(hidden());
+
+    // A new start shows it, also when it was hidden at the end.
+    a.showBoard(false), p.turns(2);
+    a.finish();
+    App again(options(p.dir.path));
+    again.start();
+    CHECK(again.boardShown());
+    CHECK_FALSE(bool(SDL_GetWindowFlags(again.board->window) & SDL_WINDOW_HIDDEN));
+}
+
+TEST_CASE("Ctrl + Q stops the program, from both windows") {
+    for (bool panel : {true, false}) {
+        Person p(kQuiet);
+        SDL_Event e{};
+        e.type = SDL_EVENT_KEY_DOWN, e.key.windowID = SDL_GetWindowID(panel ? p.window() : p.app.board->window), e.key.key = SDLK_Q, e.key.mod = SDL_KMOD_LCTRL, e.key.down = true;
+        post(e), p.turns(4);
+        CHECK_FALSE(p.app.running());
+    }
+}
+
+TEST_CASE("edit: numbers for keys and corners, one step up or down, and the menu of a key") {
+    Person p(kQuiet);
+    App& a = p.app;
+    p.tab("Edit");
+    auto& all = a.doc.layout.elements;
+    int id = all[3].id;
+    p.clickAt(p.middle(all[3]));
+    REQUIRE(a.selected == id);
+    auto at = [&] { return std::find_if(all.begin(), all.end(), [&](auto& e) { return e.id == id; }) - all.begin(); };
+    p.click("page_>tools>higher"); CHECK(at() == 4);
+    p.click("page_>tools>lower"), p.click("page_>tools>lower"); CHECK(at() == 2);
+    p.click("page_>tools>back"), p.click("page_>tools>lower"); CHECK(at() == 0);
+    p.click("page_>tools>front"), p.click("page_>tools>higher"); CHECK(at() == long(all.size()) - 1);
+
+    p.type("page_>###picked>numbers", "162, 75");
+    CHECK(all.back().codes == std::vector<int>{162, 75});
+    p.type("page_>###picked>numbers", "99999 x 7");
+    CHECK(all.back().codes == std::vector<int>{10000, 7});
+    p.type("page_>###picked>numbers", "");
+    CHECK(all.back().codes.empty());
+
+    p.click("page_>Place and size>Move the corners");
+    auto corners = all.back().outline;
+    REQUIRE(corners.size() == 4);
+    p.click("page_>Place and size>%1>up");
+    CHECK(all.back().outline[0] == corners[1]); CHECK(all.back().outline[1] == corners[0]);
+    p.click("page_>Place and size>%0>down");
+    CHECK(all.back().outline == corners);
+    p.click("page_>Place and size>add");
+    REQUIRE(all.back().outline.size() == 5);
+    CHECK(all.back().outline[4].x == (corners[3].x + corners[0].x) / 2);
+    ImVec2 field = p.reveal("page_>Place and size>%4>x>##n"); // typed after a double click
+    p.move(field), p.press(true), p.press(false), p.press(true), p.press(false), p.turns(3);
+    p.hotkey(SDLK_A, SDL_KMOD_CTRL);
+    SDL_Event e{};
+    e.type = SDL_EVENT_TEXT_INPUT, e.text.windowID = SDL_GetWindowID(p.window()), e.text.text = "123";
+    post(e), p.turns(4), p.hotkey(SDLK_RETURN), p.rest();
+    CHECK(all.back().outline[4].x == 123);
+    p.click("page_>Place and size>%4>remove");
+    CHECK(all.back().outline == corners);
+    p.click("page_>Place and size>%0>remove");
+    REQUIRE(all.back().outline.size() == 3);
+    p.click("page_>Place and size>%0>remove"); // three are needed
+    CHECK(all.back().outline.size() == 3);
+    p.click("page_>Place and size>Move the corners");
+
+    // The right button on a key.
+    Element other = all[5];
+    p.clickAt(p.middle(other), SDL_BUTTON_RIGHT);
+    CHECK(a.selected == other.id);
+    auto choose = [&](const char* o) {
+        id = other.id;
+        if (!p.exists(std::string("popup>") + o + ">##o")) p.clickAt(p.middle(other), SDL_BUTTON_RIGHT);
+        p.clickAt(p.reveal(std::string("popup>") + o + ">##o"));
+    };
+    choose("One step to the front"); CHECK(at() == 6);
+    choose("One step to the back"); CHECK(at() == 5);
+    choose("To the front"); CHECK(at() == long(all.size()) - 1);
+    choose("To the back"); CHECK(at() == 0);
+    size_t n = all.size();
+    choose("Make a copy"); CHECK(all.size() == n + 1);
+    choose("Remove"); CHECK(all.size() == n);
+    other = all[7];
+    choose("Its own look");
+    CHECK(a.view == App::View::Look);
+    CHECK(a.onlySelected);
+}
+
+TEST_CASE("look: a picture by its name, and the ring of the mouse") {
+    Person p(kQuiet);
+    p.app.load("BurningFish", "steelseries6gv2mousemove", "", false), p.turns(3);
+    REQUIRE(p.app.doc.layout.uses(kk::Kind::MouseSpeed));
+    p.tab("Look");
+    p.click("page_>Keys>picture");
+    p.type("popup>file", "mine.png");
+    CHECK(p.app.doc.style.loose.image == "mine.png");
+    p.hotkey(SDLK_ESCAPE), p.hotkey(SDLK_ESCAPE);
+    CHECK_FALSE(p.exists("page_>###letters>Thickness of the ring>##s")); // the dot has no ring
+    p.click("page_>###letters>pointer>Arrow");
+    p.slide("page_>###letters>Thickness of the ring", 1);
+    CHECK(p.app.doc.style.mouse.outlineWidth == 10);
+}
+
+TEST_CASE("a copy of a keyboard or style can go anywhere on the disk") {
+    Person p(kQuiet);
+    TempDir d;
+    p.app.saveCopy(d.path / "there", false);
+    CHECK(dump(parseLayout(readFile(d.path / "there.json"))) == dump(p.app.doc.layout));
+    p.app.saveCopy(d.path / "there.style", true);
+    CHECK(dump(parseStyle(readFile(d.path / "there.style"))) == dump(p.app.doc.style));
+    CHECK(p.app.message == "Saved as there.style.");
+    p.app.saveCopy(d.path / "there.style" / "no", true); // not a folder
+    CHECK(p.app.message.rfind("Saved", 0) != 0);
+    CHECK(p.app.doc.keyboard == "us_qwerty"); // goes on with its own
+}
+
+TEST_CASE("the panel opens by itself when the keys can't be read") {
+    TempDir d;
+    writeFile(d.path / "settings.json", kQuiet);
+    App app(options(d.path));
+    app.options.panel = false, app.options.debug = true;
+    app.clock = [] { return now; };
+    app.start();
+    app.input.stop();
+    CHECK_FALSE(app.panel);
+    app.input.setStatus(InputStatus::Limited, "Some."), app.step();
+    CHECK_FALSE(app.panel);
+    app.input.setStatus(InputStatus::Blocked, "Not allowed."), app.step();
+    CHECK(app.panel);
+    app.closePanel();
+    app.input.setStatus(InputStatus::Blocked, "Not allowed."), app.step(); // told once
+    CHECK_FALSE(app.panel);
 }
 
 TEST_CASE("a folder dropped on the panel is added") {
@@ -1158,6 +1415,14 @@ TEST_CASE("the program itself: help, version and pictures") {
     CHECK(readFile(out) == "KK NohBoard " KK_VERSION "\n");
     CHECK(run("--nonsense") != 0);
     CHECK(readFile(out).find("--panel") != std::string::npos);
+    // The first version had --debug. A hidden keyboard answers a second start.
+    {
+        std::atomic<int> knocks = 0;
+        Door door(d.path, [&] { ++knocks; });
+        CHECK(run("--debug --data \"" + utf8(d.path) + "\"") == 0);
+        CHECK(readFile(out).find("shown again") != std::string::npos);
+        CHECK(knocks == 1);
+    }
 #endif
     std::string data = "--data \"" + utf8(d.path / "data") + "\" --shot \"" + utf8(d.path / "s.png") + "\" ";
     auto shot = [&] { return loadPixels(readFile(d.path / "s.png"), false, 0, 0); };

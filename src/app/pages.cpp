@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kk {
 using namespace ui;
@@ -190,6 +191,7 @@ void fontControls(App& a, Look& k, bool& changed) {
 bool pictureChoice(App& a, const char* id, std::string* image) {
     bool changed = false;
     if (beginCombo(id, image->empty() ? "No picture" : *image, 0, Icon::Image)) {
+        changed |= input("file", image, "Name of the file", Icon::Pencil);
         if (option("No picture", image->empty())) image->clear(), changed = true, ImGui::CloseCurrentPopup();
         std::error_code ec;
         std::vector<std::string> names;
@@ -231,8 +233,9 @@ void pageLook(App& a) {
         else if (a.saveStyle()) a.say("Style saved.");
     }
     same();
-    if (button("saveas", "Save as", Icon::Copy, half)) saveName = a.doc.styleName, everywhere = a.doc.globalStyle, ImGui::OpenPopup("save style");
+    if (button("saveas", "Save as", Icon::Copy, half) | std::exchange(a.askName, false)) saveName = a.doc.styleName, everywhere = a.doc.globalStyle, ImGui::OpenPopup("save style");
     if (nameDialog(a, "save style", "Name of the style", "Save", &saveName, nullptr, &everywhere) && a.saveStyleAs(saveName, everywhere)) a.say("Style saved.");
+    if (button("export", "Save as a file", Icon::Folder, -1)) a.askFile(true);
 
     label("Behind the keys");
     if (segments("background", &a.settings.background, {"Style", "See-through", "Own"})) a.settingsChanged(), a.applyWindow();
@@ -283,6 +286,7 @@ void pageLook(App& a) {
         bool c = color(a.settings.mousePointer ? "Slow" : "Disc", a.settings.mousePointer ? &s.mouse.inner : &s.mouse.outer, half);
         same();
         c |= color(a.settings.mousePointer ? "Fast" : "Dot##c", a.settings.mousePointer ? &s.mouse.outer : &s.mouse.inner, half);
+        if (a.settings.mousePointer) c |= slider("Thickness of the ring", &s.mouse.outlineWidth, 1, 10);
         if (c) a.touched(false, true);
     }
     if (changed) {
@@ -313,9 +317,9 @@ void pageSettings(App& a) {
         window |= input("title", &s.windowTitle, "KK NohBoard");
 
         row.card("Keys and mouse", Icon::Keyboard);
-        keys |= slider("Keep keys lit", &s.pressHold, 0, 500, " ms");
+        keys |= slider("Keep keys lit", &s.pressHold, 0, 1000, " ms");
         keys |= slider("Keep the wheel lit", &s.scrollHold, 10, 1000, " ms");
-        keys |= slider("Mouse sensitivity", &s.mouseSensitivity, 1, 200);
+        keys |= slider("Mouse sensitivity", &s.mouseSensitivity, 1, 500);
         label("Letters");
         keys |= segments("caps", &s.capitalization, {"As typed", "Capitals", "Small"});
         if (s.capitalization) {

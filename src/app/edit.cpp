@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kk {
 using namespace ui;
@@ -90,13 +91,65 @@ void remove(App& a) {
     a.touched(true, style);
 }
 
-void restack(App& a, bool front) {
+enum class Stack { Back, Lower, Higher, Front };
+void restack(App& a, Stack to) {
     auto& v = a.doc.layout.elements;
     auto it = std::find_if(v.begin(), v.end(), [&](auto& e) { return e.id == a.selected; });
     if (it == v.end()) return;
-    if (front) std::rotate(it, it + 1, v.end());
-    else std::rotate(v.begin(), it, it + 1);
+    if (to == Stack::Front) std::rotate(it, it + 1, v.end());
+    else if (to == Stack::Back) std::rotate(v.begin(), it, it + 1);
+    else if (to == Stack::Higher && it + 1 != v.end()) std::iter_swap(it, it + 1);
+    else if (to == Stack::Lower && it != v.begin()) std::iter_swap(it, it - 1);
     a.touched(true, false);
+}
+
+// The numbers of the keys, typed by hand: for a key that your own keyboard doesn't have, and for more
+// than one key or another order.
+bool codeNumbers(std::vector<int>* codes) {
+    static std::string text;
+    static bool typing = false;
+    if (!typing) {
+        text.clear();
+        for (int c : *codes) text += (text.empty() ? "" : ", ") + std::to_string(c);
+    }
+    label("By number");
+    bool changed = input("numbers", &text, "Such as 162, 75");
+    typing = ImGui::IsItemActive();
+    tip("For a key that your keyboard doesn't have. More than one: put a comma between them.");
+    if (!changed) return false;
+    codes->clear();
+    int n = -1;
+    for (char c : text + ",")
+        if (c >= '0' && c <= '9') n = std::min(std::max(n, 0) * 10 + (c - '0'), 10000);
+        else if (n >= 0) codes->push_back(n), n = -1;
+    return true;
+}
+
+// Every corner with its place in numbers, in the order in which they are drawn.
+bool cornerList(Element& e) {
+    bool changed = false;
+    auto& o = e.outline;
+    float g = gapSize(), square = em(2.6f), w = (room() - 3 * (square + g) - g) / 2;
+    for (size_t i = 0; i < o.size(); ++i) {
+        ImGui::PushID(int(i));
+        changed |= number("x", "X", &o[i].x, w), same();
+        changed |= number("y", "Y", &o[i].y, w), same();
+        if (iconButton("up", Icon::Up, "Earlier in the order", Tone::Normal, i > 0)) std::swap(o[i], o[i - 1]), changed = true;
+        same();
+        if (iconButton("down", Icon::Down, "Later in the order", Tone::Normal, i + 1 < o.size())) std::swap(o[i], o[i + 1]), changed = true;
+        same();
+        bool gone = iconButton("remove", Icon::Trash, "Remove this corner", Tone::Danger, o.size() > 3);
+        ImGui::PopID();
+        if (gone) {
+            o.erase(o.begin() + long(i));
+            return true;
+        }
+    }
+    if (button("add", "Add a corner", Icon::Plus, -1)) { // halfway the last side
+        Point p = o.empty() ? Point{0, 0} : o.back(), q = o.empty() ? p : o.front();
+        o.push_back({(p.x + q.x) / 2, (p.y + q.y) / 2}), changed = true;
+    }
+    return changed;
 }
 
 } // namespace
@@ -200,6 +253,29 @@ void editCanvas(App& a, ImVec2 at, float k, bool editing) {
     }
     if (!active) drag.what = Nothing;
 
+    // The right button gives a menu, except on a corner: there it removes it.
+    if (hovered && ImGui::IsMouseClicked(1) && !over && under) {
+        a.selected = under->id, sel = under;
+        ImGui::OpenPopup("element");
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {em(0.4f), em(0.4f)});
+    ImGui::SetNextWindowSize({em(14), 0});
+    if (ImGui::BeginPopup("element")) {
+        bool done = true;
+        if (option("To the front", false)) restack(a, Stack::Front);
+        else if (option("One step to the front", false)) restack(a, Stack::Higher);
+        else if (option("One step to the back", false)) restack(a, Stack::Lower);
+        else if (option("To the back", false)) restack(a, Stack::Back);
+        else if (option("Its own look", false)) a.onlySelected = sel && sel->kind != kk::Kind::MouseSpeed, a.view = App::View::Look;
+        else if (option("Make a copy", false)) duplicate(a, *l.find(a.selected));
+        else if (option("Remove", false)) remove(a);
+        else done = false;
+        if (done) ImGui::CloseCurrentPopup();
+        sel = l.find(a.selected), under = nullptr; // the list may have moved
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar();
+
     if (under && under != sel) elementPath(d, *under, at, k), d->PathStroke(col(alpha(theme().pick, 0.6f)), em(0.13f), ImDrawFlags_Closed);
     if (sel) {
         elementPath(d, *sel, at, k);
@@ -236,7 +312,9 @@ void pageEdit(App& a) {
     Element* sel = l.find(a.selected);
     float g = gapSize();
     {
-        float full = ImGui::GetContentRegionAvail().x, square = em(2.6f), wide = (full - 6 * (square + g) - 3 * g) / 4;
+        float full = ImGui::GetContentRegionAvail().x, square = em(2.6f), wide = (full - 8 * (square + g) - 3 * g) / 4;
+        bool narrow = wide < em(11.5f); // then there are two rows, with words on every button
+        if (narrow) wide = (full - 3 * g) / 4;
         static const struct {
             const char* name;
             Icon icon;
@@ -246,20 +324,30 @@ void pageEdit(App& a) {
         for (auto& k : kinds) {
             if (button(k.name, k.name, k.icon, wide)) add(a, k.kind);
             tip("Adds one to the keyboard");
-            same();
+            if (!narrow || &k != std::end(kinds) - 1) same();
         }
         sel = l.find(a.selected);
-        if (iconButton("copy", Icon::Copy, "Make a copy (Ctrl + D)", Tone::Normal, sel)) duplicate(a, *sel);
+        auto tool = [&](const char* id, const char* name, Icon i, const char* help, bool enabled, Tone tone = Tone::Normal) {
+            if (!narrow) return iconButton(id, i, help, tone, enabled);
+            bool hit = button(id, name, i, (full - 7 * g) / 8, tone, enabled);
+            tip(help);
+            return hit;
+        };
+        if (tool("copy", "Copy", Icon::Copy, "Make a copy (Ctrl + D)", sel)) duplicate(a, *sel);
         same();
-        if (iconButton("remove", Icon::Trash, "Remove (Delete)", Tone::Danger, sel)) remove(a);
+        if (tool("remove", "Delete", Icon::Trash, "Remove (Delete)", sel, Tone::Danger)) remove(a);
         same();
-        if (iconButton("front", Icon::Front, "To the front", Tone::Normal, sel)) restack(a, true);
+        if (tool("front", "Front", Icon::Front, "To the front", sel)) restack(a, Stack::Front);
         same();
-        if (iconButton("back", Icon::Back, "To the back", Tone::Normal, sel)) restack(a, false);
+        if (tool("higher", "Up", Icon::Up, "One step to the front", sel)) restack(a, Stack::Higher);
         same();
-        if (iconButton("undo", Icon::Undo, "Undo (Ctrl + Z)", Tone::Normal, a.canUndo())) a.undo();
+        if (tool("lower", "Down", Icon::Down, "One step to the back", sel)) restack(a, Stack::Lower);
         same();
-        if (iconButton("redo", Icon::Redo, "Redo (Ctrl + Y)", Tone::Normal, a.canRedo())) a.redo();
+        if (tool("back", "Back", Icon::Back, "To the back", sel)) restack(a, Stack::Back);
+        same();
+        if (tool("undo", "Undo", Icon::Undo, "Undo (Ctrl + Z)", a.canUndo())) a.undo();
+        same();
+        if (tool("redo", "Redo", Icon::Redo, "Redo (Ctrl + Y)", a.canRedo())) a.redo();
         ImGui::PopID();
     }
     sel = l.find(a.selected);
@@ -288,6 +376,7 @@ void pageEdit(App& a) {
             if (button("record", names.empty() ? (rec ? "Press the key now" : "Click and press a key") : names.c_str(), Icon::Record, -1, rec ? Tone::Chosen : Tone::Normal))
                 a.record = rec ? App::Record::None : App::Record::Element, a.recorded.clear();
             tip("Click, then press the key. Press several together for a combination.");
+            if (!rec) changed |= codeNumbers(&sel->codes);
         } else if (sel->kind != kk::Kind::MouseSpeed) {
             static const char* const buttons[] = {"Left button", "Right button", "Middle button", "Side button back", "Side button forward"};
             static const char* const wheel[] = {"Wheel up", "Wheel down", "Wheel right", "Wheel left"};
@@ -300,6 +389,7 @@ void pageEdit(App& a) {
                     if (option(names[i], i == code)) sel->codes = {i}, changed = true, ImGui::CloseCurrentPopup();
                 endCombo();
             }
+            changed |= codeNumbers(&sel->codes);
         } else {
             note("Shows where the mouse is going and how fast. Set the sensitivity in Settings and the colours in Look.");
         }
@@ -323,6 +413,7 @@ void pageEdit(App& a) {
             changed |= number("ty", "Text top", &sel->textPos.y, half);
             if (button("center", "Text in the middle", Icon::Fit, -1)) sel->centerText(), changed = true;
             toggle("Move the corners", &cornerPoints, "Double-click a side for a new corner, right-click a corner to remove it.");
+            if (cornerPoints) changed |= cornerList(*sel);
         }
     } else {
         note("Nothing is picked.");
@@ -348,7 +439,8 @@ void pageEdit(App& a) {
     slider("Steps while dragging", &snapTo, 1, 25);
     if (button("save", "Save", Icon::Save, half, Tone::Main, a.doc.changed())) a.save();
     same();
-    if (button("saveas", "Save as", Icon::Copy, half)) saveName = a.doc.keyboard, saveFolder = "My keyboards", ImGui::OpenPopup("save keyboard");
+    if (button("saveas", "Save as", Icon::Copy, half) | std::exchange(a.askName, false)) saveName = a.doc.keyboard, saveFolder = "My keyboards", ImGui::OpenPopup("save keyboard");
+    if (button("export", "Save as a file", Icon::Folder, -1)) a.askFile(false);
     if (nameDialog(a, "save keyboard", "Name of the keyboard", "Save", &saveName, &saveFolder, nullptr) && a.saveLayoutAs(saveFolder, saveName)) a.say("Keyboard saved.");
     if (changed) a.touched(true, false);
 }

@@ -44,6 +44,7 @@ public:
         SDL_WindowFlags flags = 0;
         bool events = false; // mouse and keyboard for ImGui; the keyboard window has no controls
         bool vsync = false;
+        SDL_Window* menuOf = nullptr; // a menu of that window; x and y count from its corner
     };
     explicit Surface(const Options& o);
     ~Surface();

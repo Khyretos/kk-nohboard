@@ -16,7 +16,7 @@
 - **Shows every key, mouse button, wheel turn and mouse movement** the moment it happens.
 - **63 keyboards included.** Your own NohBoard layouts and styles keep working.
 - **Key prompts for tutorials:** `Ctrl + Shift + S` large on the screen. You choose how many, where, how long and in which colours.
-- **Draw your own keyboard:** drag keys, resize them, press a key to connect it, undo everything.
+- **Draw your own keyboard:** drag keys, resize them, press a key to connect it or type its number, undo everything.
 - **Every colour is yours:** keys, letters, lines, pictures and background.
 - **See-through and click-through:** put it on top of your game and click right through it.
 - **Never records what you type.** Nothing is saved, nothing is sent.
@@ -40,8 +40,10 @@
 ## Start
 
 1. Download the file for your system from the [releases](../../releases).
-2. Start it. The control panel opens the first time. Later: right-click the keyboard, or press `Ctrl + Alt + K`.
+2. Start it. The control panel opens the first time. Later: right-click the keyboard and choose **Control panel**, or press `Ctrl + Alt + K`.
 3. Pick a keyboard.
+
+**Out of the way for a moment?** Right-click the keyboard and choose **Hide keyboard**. It comes back with the icon in the system tray, with the eye in the control panel, or when you start KK NohBoard again. This works on every desktop, also without title bars.
 
 Used the older version? Your keyboards, styles and settings are copied the first time. The old files stay where they are.
 
