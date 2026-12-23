@@ -207,6 +207,7 @@ if(KK_TESTS AND KK_UI_TESTS)
     add_dependencies(kk-ui-tests kk-nohboard) # it starts the program too
 
     if(UNIX AND NOT APPLE)
+        target_link_libraries(kk-ui-tests PRIVATE X11)
         kk_test(linux-tests kk-input X11 Xtst)
         target_sources(kk-linux-tests PRIVATE src/app/platform/hyprland.cpp)
         # Windows and macOS, played by tests/standin.

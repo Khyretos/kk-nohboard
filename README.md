@@ -63,7 +63,7 @@ Used the older version? Your keyboards, styles and settings are copied the first
 
 KK NohBoard uses XWayland by default, because Wayland itself doesn't let a program stay on top or choose its own place. Do you want plain Wayland? Start it with `SDL_VIDEO_DRIVER=wayland` and let your desktop keep the window on top.
 
-**Hyprland** (0.55 or newer, with Lua settings) needs nothing from you. KK NohBoard asks it to keep the keyboard on top, to let clicks through and to leave out blur, shadow and border. It never changes your settings files. For your own window rules: the keyboard has the class `kk-nohboard-keys`, the key prompts `kk-nohboard-prompts`.
+**Hyprland** (0.55 or newer, with Lua settings) needs nothing from you. KK NohBoard asks it to keep the keyboard on top, to let clicks through and to leave out blur, shadow and border. It never changes your settings files. For your own window rules: the keyboard has the class `kk-nohboard-keys`, the key prompts `kk-nohboard-prompts`, the right-click menu `kk-nohboard-menu`.
 
 ## Your files
 

@@ -64,6 +64,10 @@ std::string lua(const Rules& r) {
            rule("kk-nohboard-keys-top", kKeys, r.onTop, "pin = true") +                     //
            rule("kk-nohboard-keys-through", kKeys, r.clickThrough, "no_focus = true") +     //
            rule("kk-nohboard-keys-bare", kKeys, r.bare, bare) +                             //
+           // The menu opens behind a pinned keyboard unless it is pinned too, and a pinned menu
+           // gets no clicks unless it asks for them: they would go to the keyboard below it.
+           rule("kk-nohboard-menu", kMenu, true, "float = true, allows_input = true, " + bare) +
+           rule("kk-nohboard-menu-top", kMenu, r.onTop, "pin = true") +
            rule("kk-nohboard-prompts", kPrompts, true, "float = true, pin = true, no_initial_focus = true, " + bare) + //
            rule("kk-nohboard-prompts-through", kPrompts, !r.placing, "no_focus = true") +   //
            // Without this a window that nothing manages gets no clicks, and it can't be dragged.

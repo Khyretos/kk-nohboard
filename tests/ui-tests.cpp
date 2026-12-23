@@ -853,6 +853,11 @@ TEST_CASE("the right button on the keyboard gives a menu") {
         REQUIRE(a.panel);
         return a.view;
     };
+    for (bool top : {false, true}) { // in front of the keyboard, so as high as it is
+        a.settings.onTop = top, a.applyWindow(), p.openMenu();
+        CHECK(bool(SDL_GetWindowFlags(a.menu->window) & SDL_WINDOW_ALWAYS_ON_TOP) == top);
+        a.menu.reset();
+    }
     pageOf("Control panel");
     CHECK(pageOf("Load a keyboard") == App::View::Layouts);
     CHECK(pageOf("Colours and letters") == App::View::Look);
@@ -1051,6 +1056,15 @@ TEST_CASE("a copy of a keyboard or style can go anywhere on the disk") {
     p.app.saveCopy(d.path / "there.style" / "no", true); // not a folder
     CHECK(p.app.message.rfind("Saved", 0) != 0);
     CHECK(p.app.doc.keyboard == "us_qwerty"); // goes on with its own
+#ifdef __linux__
+    // Without a portal and without zenity there is no window to choose a file in.
+    SDL_SetHint(SDL_HINT_FILE_DIALOG_DRIVER, "none");
+    for (bool style : {false, true}) {
+        p.app.message.clear(), p.app.askFile(style);
+        CHECK(p.until([&] { return p.app.message.rfind("Not saved: the window to choose a file can't open.", 0) == 0; }));
+    }
+    SDL_ResetHint(SDL_HINT_FILE_DIALOG_DRIVER);
+#endif
 }
 
 TEST_CASE("the panel opens by itself when the keys can't be read") {
@@ -1305,11 +1319,33 @@ TEST_CASE("keys that Windows sends arrive") {
     CHECK((GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TRANSPARENT) == 0);
     if (fs::exists("C:/Windows/Fonts/arial.ttf")) CHECK_FALSE(fontFamilies().empty());
 }
+
+TEST_CASE("Windows shows the menu in front of the keyboard") {
+    Person p(kQuiet);
+    App& a = p.app;
+    auto handle = [](SDL_Window* w) {
+        return static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    };
+    for (bool top : {true, false, true}) {
+        a.settings.onTop = top, a.applyWindow();
+        a.showBoard(false), a.showBoard(true), p.turns(2);
+        p.openMenu();
+        HWND keyboard = handle(a.board->window), menu = handle(a.menu->window), w = menu;
+        CHECK(((GetWindowLongPtrW(keyboard, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) == top);
+        CHECK(((GetWindowLongPtrW(menu, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) == top);
+        while (w && w != keyboard) w = GetWindow(w, GW_HWNDNEXT); // from the front to the back
+        CHECK(w == keyboard);
+        a.menu.reset();
+    }
+}
 #endif
 
 #ifdef __linux__
 #include <sys/socket.h>
 #include <sys/un.h>
+// Not from the headers of X11: those have names that are ours too.
+extern "C" int XGetClassHint(void* display, unsigned long window, char** nameAndClass);
+extern "C" int XFree(void*);
 #include <unistd.h>
 
 TEST_CASE("settings and keyboards of the first version are taken over") {
@@ -1359,7 +1395,7 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
     TempDir d;
     fs::create_directories(d.path / "hypr/fake");
     std::string before = std::getenv("XDG_RUNTIME_DIR") ? std::getenv("XDG_RUNTIME_DIR") : "";
-    std::atomic<int> asked{0};
+    std::atomic<int> asked{0}, menuPinned{0};
     int fds[2], i = 0;
     for (auto name : {".socket.sock", ".socket2.sock"}) {
         sockaddr_un a{};
@@ -1372,7 +1408,8 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
     std::thread desk([&] {
         for (int c; (c = accept(fds[0], nullptr, nullptr)) >= 0; close(c)) {
             char buf[8192];
-            if (recv(c, buf, sizeof buf, 0) > 0) ++asked;
+            ssize_t n = recv(c, buf, sizeof buf, 0);
+            if (n > 0) ++asked, menuPinned += std::string(buf, size_t(n)).find("class:^kk-nohboard-menu$\", action = \"on\"") != std::string::npos;
             send(c, "ok", 2, MSG_NOSIGNAL);
         }
     });
@@ -1385,6 +1422,28 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
         p.combo({0xA2, 'S'});
         p.wait(400);
         CHECK(count(p.look(*p.app.promptWindow), {10, 20, 200}) > 1000);
+        // The menu must be as high as the keyboard, and has its own class so that Hyprland can tell them apart.
+        auto className = [](SDL_Window* w) {
+            auto props = SDL_GetWindowProperties(w);
+            char* h[2] = {};
+            if (!XGetClassHint(SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr), (unsigned long)SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0), h))
+                return std::string();
+            std::string s = h[1];
+            XFree(h[0]), XFree(h[1]);
+            return s;
+        };
+        for (int round = 1; round < 3; ++round) {
+            p.openMenu();
+            CHECK(className(p.app.menu->window) == "kk-nohboard-menu");
+            CHECK(p.until([&] { return menuPinned == round; }));
+            p.wait(200);
+            CHECK(menuPinned == round); // once
+            CHECK(p.app.menu);
+            p.pick("Hide keyboard"), p.app.showBoard(true), p.turns(3); // the same when it comes back
+            menuPinned = round;
+        }
+        CHECK(className(p.app.board->window) == "kk-nohboard-keys");
+        CHECK(className(p.app.panel->window) != "kk-nohboard-menu");
         int n = asked;
         p.app.settings.onTop = false, p.app.applyWindow();
         CHECK(p.until([&] { return asked >= n + 2; })); // the rule and the open window

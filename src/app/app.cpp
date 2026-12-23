@@ -49,18 +49,6 @@ void setIcon(SDL_Window* w) {
         SDL_DestroySurface(s);
     }
 }
-// Hyprland tells windows apart by their class. Other desktops look for the icon with it, so there
-// every window has the same one.
-struct WindowClass {
-#ifdef __linux__
-    explicit WindowClass(const char* name) {
-        if (hyprland::running()) SDL_SetHint(SDL_HINT_APP_ID, name);
-    }
-    ~WindowClass() { SDL_ResetHint(SDL_HINT_APP_ID); }
-#else
-    explicit WindowClass(const char*) {}
-#endif
-};
 } // namespace
 
 App::App(Options o)
@@ -308,19 +296,21 @@ void App::importFrom(const fs::path& p) {
 
 namespace {
 struct Asked { // a question about a file that isn't answered yet
-    std::function<void(const char*)> done;
+    std::function<void(const char*)> done, failed;
 };
 void SDLCALL answered(void* data, const char* const* files, int) { // from another thread
     std::unique_ptr<Asked> a(static_cast<Asked*>(data));
-    if (files && *files) a->done(*files);
+    if (!files) a->failed(SDL_GetError());
+    else if (*files) a->done(*files); // or it was cancelled
 }
 } // namespace
 
 void App::askFile(bool style) {
     static const SDL_DialogFileFilter keyboards{"Keyboards", "json"}, styles{"Styles", "style"};
     std::string name = style ? (doc.styleName.empty() ? "my style" : doc.styleName) + ".style" : "keyboard.json";
-    SDL_ShowSaveFileDialog(answered, new Asked{[this, style](const char* f) { post(style ? CopyStyle : CopyLayout, SDL_strdup(f)); }}, panel ? panel->window : nullptr,
-                           style ? &styles : &keyboards, 1, name.c_str());
+    auto* asked = new Asked{[this, style](const char* f) { post(style ? CopyStyle : CopyLayout, SDL_strdup(f)); },
+                            [this](const char* why) { post(NoDialog, SDL_strdup(why)); }};
+    SDL_ShowSaveFileDialog(answered, asked, panel ? panel->window : nullptr, style ? &styles : &keyboards, 1, name.c_str());
 }
 
 void App::saveCopy(fs::path to, bool style) {
@@ -819,6 +809,15 @@ void App::note(const SDL_UserEvent& e) {
         saveCopy(fromUtf8(static_cast<const char*>(e.data1)), e.code == CopyStyle);
         SDL_free(e.data1);
         break;
+    case NoDialog:
+        log(static_cast<const char*>(e.data1));
+#ifdef __linux__
+        say("Not saved: the window to choose a file can't open. Install zenity or a desktop portal (xdg-desktop-portal).");
+#else
+        say(std::string("Not saved: the window to choose a file can't open. ") + static_cast<const char*>(e.data1));
+#endif
+        SDL_free(e.data1);
+        break;
     }
 }
 
@@ -931,6 +930,7 @@ void App::step() {
     }
     if (menu && menuFrames_ > 0) within(0);
     if (menu && menuGone_) within(int64_t(menuGone_) - int64_t(now));
+    if (menu && menuPinAt_) within(int64_t(menuPinAt_) - int64_t(now));
     bool panelOn = panel && panel->visible();
     if (panelOn && panelFrames_ > 0) within(0);
     else if (panelOn && (settings.animations || now / 1000.0 < messageUntil)) within(int64_t(nextPanel_) - int64_t(now));
@@ -963,6 +963,9 @@ void App::step() {
     promptsDirty_ = false;
 
     if (menu && menuGone_ && now >= menuGone_) menu.reset();
+#ifdef __linux__
+    if (menu && menuPinAt_ && now >= menuPinAt_) menuPinAt_ = 0, hyprland::pin(hyprland::kMenu, true);
+#endif
     if (menu && menuFrames_ > 0) {
         --menuFrames_;
         paint(*menu), SDL_RenderPresent(menu->renderer);

@@ -10,6 +10,7 @@ namespace kk::hyprland {
 // Each kind of window has its own class here, because the rules must not touch the control panel.
 constexpr const char* kKeys = "kk-nohboard-keys";
 constexpr const char* kPrompts = "kk-nohboard-prompts";
+constexpr const char* kMenu = "kk-nohboard-menu"; // of the keyboard
 
 struct Rules {
     bool onTop = false, clickThrough = false, bare = false; // the keyboard; bare is without blur, shadow and border

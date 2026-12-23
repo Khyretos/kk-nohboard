@@ -42,8 +42,10 @@ void App::openMenu(int x, int y) {
     o.title = "KK NohBoard - menu";
     o.w = int(std::ceil(k * kWide)), o.h = int(std::ceil(k * (kRow * kRows + kLine * kLines + 2 * kEdge)));
     o.x = x, o.y = y;
-    o.flags = SDL_WINDOW_TRANSPARENT;
+    // As high as the keyboard, or it opens behind it. The newest of two such windows is in front.
+    o.flags = SDL_WINDOW_TRANSPARENT | (settings.onTop ? SDL_WINDOW_ALWAYS_ON_TOP : 0);
     o.events = true, o.menuOf = board->window;
+    WindowClass name("kk-nohboard-menu");
     try {
         menu = std::make_unique<Surface>(o);
     } catch (const std::exception& e) { // everything in it is in the panel as well
@@ -53,6 +55,9 @@ void App::openMenu(int x, int y) {
     ui::setup();
     SDL_ShowWindow(menu->window);
     menuFrames_ = 4, menuUsed_ = clock(), menuGone_ = 0;
+    // Hyprland draws pinned windows, such as the keyboard, above all others. The rule for the menu does
+    // the same for the menu; this is for when it was open before Hyprland knew the rule.
+    menuPinAt_ = desktop != Desktop::Other && settings.onTop ? menuUsed_ + 60 : 0;
 }
 
 void App::menuEvent(const SDL_Event& e) {

@@ -16,6 +16,19 @@
 
 namespace kk {
 
+// Hyprland tells windows apart by their class. Other desktops look for the icon with it, so there
+// every window has the same one.
+struct WindowClass {
+#ifdef __linux__
+    explicit WindowClass(const char* name) {
+        if (hyprland::running()) SDL_SetHint(SDL_HINT_APP_ID, name);
+    }
+    ~WindowClass() { SDL_ResetHint(SDL_HINT_APP_ID); }
+#else
+    explicit WindowClass(const char*) {}
+#endif
+};
+
 class App {
 public:
     enum class View { Layouts, Look, Edit, Settings };
@@ -137,7 +150,7 @@ private:
     bool stepOpen_ = false;
 
     // What the program sends to itself, in user.code of its own event.
-    enum Note { Keys, DesktopChanged, Wake, KnockedOn, CopyLayout, CopyStyle };
+    enum Note { Keys, DesktopChanged, Wake, KnockedOn, CopyLayout, CopyStyle, NoDialog };
     void post(Note n, void* data = nullptr) const;
     void event(const SDL_Event& e);
     void note(const SDL_UserEvent& e);
@@ -164,6 +177,7 @@ private:
     std::function<void()> chosen_; // in the menu; done when it is gone
     int menuFrames_ = 0;
     uint64_t menuUsed_ = 0, menuGone_ = 0; // when it was opened or clicked last; when it goes away
+    uint64_t menuPinAt_ = 0;
     std::unique_ptr<Door> door_;             // open while the keyboard is hidden
     InputStatus::Level inputLevel_ = InputStatus::Starting;
     bool promptsApply_ = false;

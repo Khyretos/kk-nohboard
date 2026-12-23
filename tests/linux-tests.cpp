@@ -310,7 +310,7 @@ struct FakeHyprland {
 bool has(const std::string& s, const char* part) { return s.find(part) != std::string::npos; }
 } // namespace
 
-TEST_CASE("Hyprland gets rules for the keyboard and the key prompts only") {
+TEST_CASE("Hyprland gets rules for the keyboard, its menu and the key prompts only") {
     CHECK_FALSE(hyprland::running());
     CHECK_FALSE(hyprland::apply({}));
     FakeHyprland h;
@@ -321,10 +321,13 @@ TEST_CASE("Hyprland gets rules for the keyboard and the key prompts only") {
     CHECK(has(s, R"(name = "kk-nohboard-keys-top", enabled = true, match = { class = "^kk-nohboard-keys$" }, pin = true)"));
     CHECK(has(s, R"(name = "kk-nohboard-keys-through", enabled = false)"));
     CHECK(has(s, R"(name = "kk-nohboard-prompts-through", enabled = true)"));
+    CHECK(has(s, R"(name = "kk-nohboard-menu-top", enabled = true, match = { class = "^kk-nohboard-menu$" }, pin = true)"));
+    CHECK(has(s, R"(name = "kk-nohboard-menu", enabled = true, match = { class = "^kk-nohboard-menu$" }, float = true, allows_input = true)"));
     CHECK_FALSE(has(s, "\"^kk-nohboard$\"")); // never the control panel
     CHECK(hyprland::apply({false, true, false, true}));
     s = h.last();
     CHECK(has(s, R"(name = "kk-nohboard-keys-top", enabled = false)"));
+    CHECK(has(s, R"(name = "kk-nohboard-menu-top", enabled = false)"));
     CHECK(has(s, R"(name = "kk-nohboard-prompts-placing", enabled = true)"));
     hyprland::pin(hyprland::kKeys, false);
     CHECK(has(h.last(), R"(window = "class:^kk-nohboard-keys$", action = "off")"));
