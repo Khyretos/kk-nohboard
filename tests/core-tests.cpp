@@ -262,6 +262,16 @@ TEST_CASE("the keyboards in the program are unpacked, own files stay") {
     CHECK(lib.find("khyretos", "sofle-left"));
 }
 
+TEST_CASE("the bundled keyboards have mouse keys for buttons of the mouse only") {
+    for (auto& f : fs::recursive_directory_iterator(bundled)) {
+        if (f.path().filename() != "keyboard.json") continue;
+        CAPTURE(utf8(f.path()));
+        for (auto& e : parseLayout(readFile(f.path())).elements)
+            if (e.kind == Kind::MouseButton)
+                for (int c : e.codes) CHECK(c < 5);
+    }
+}
+
 TEST_CASE("import finds keyboards at every depth") {
     TempDir a, b, c, d;
     CHECK(Library(a.path).import(source) == 63);

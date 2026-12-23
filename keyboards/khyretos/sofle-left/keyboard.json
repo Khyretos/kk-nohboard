@@ -50,16 +50,18 @@
                     "Y": 100
                 }
             ],
+            "ChangeOnCaps": true,
             "Id": 2,
             "KeyCodes": [
                 49
             ],
+            "ShiftText": "!",
             "Text": "1",
             "TextPosition": {
                 "X": 150,
                 "Y": 50
             },
-            "__type": "MouseKey"
+            "__type": "KeyboardKey"
         },
         {
             "Boundaries": [
