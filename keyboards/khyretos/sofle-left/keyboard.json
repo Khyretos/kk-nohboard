@@ -1,935 +1,2065 @@
 {
-  "Elements": [
-    {
-      "__type": "KeyboardKey",
-      "Id": 1,
-      "Boundaries": [
+    "Elements": [
         {
-          "X": 100,
-          "Y": 0
+            "Boundaries": [
+                {
+                    "X": 0,
+                    "Y": 0
+                },
+                {
+                    "X": 100,
+                    "Y": 0
+                },
+                {
+                    "X": 100,
+                    "Y": 100
+                },
+                {
+                    "X": 0,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 1,
+            "KeyCodes": [
+                27
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 50,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
         },
         {
-          "X": 200,
-          "Y": 0
+            "Boundaries": [
+                {
+                    "X": 100,
+                    "Y": 0
+                },
+                {
+                    "X": 200,
+                    "Y": 0
+                },
+                {
+                    "X": 200,
+                    "Y": 100
+                },
+                {
+                    "X": 100,
+                    "Y": 100
+                }
+            ],
+            "Id": 2,
+            "KeyCodes": [
+                49
+            ],
+            "Text": "1",
+            "TextPosition": {
+                "X": 150,
+                "Y": 50
+            },
+            "__type": "MouseKey"
         },
         {
-          "X": 200,
-          "Y": 100
+            "Boundaries": [
+                {
+                    "X": 200,
+                    "Y": 0
+                },
+                {
+                    "X": 300,
+                    "Y": 0
+                },
+                {
+                    "X": 300,
+                    "Y": 100
+                },
+                {
+                    "X": 200,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 3,
+            "KeyCodes": [
+                50
+            ],
+            "ShiftText": "@",
+            "Text": "2",
+            "TextPosition": {
+                "X": 250,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
         },
         {
-          "X": 100,
-          "Y": 100
+            "Boundaries": [
+                {
+                    "X": 300,
+                    "Y": 0
+                },
+                {
+                    "X": 400,
+                    "Y": 0
+                },
+                {
+                    "X": 400,
+                    "Y": 100
+                },
+                {
+                    "X": 300,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 4,
+            "KeyCodes": [
+                51
+            ],
+            "ShiftText": "#",
+            "Text": "3",
+            "TextPosition": {
+                "X": 350,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 400,
+                    "Y": 0
+                },
+                {
+                    "X": 500,
+                    "Y": 0
+                },
+                {
+                    "X": 500,
+                    "Y": 100
+                },
+                {
+                    "X": 400,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 5,
+            "KeyCodes": [
+                52
+            ],
+            "ShiftText": "$",
+            "Text": "4",
+            "TextPosition": {
+                "X": 450,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 500,
+                    "Y": 0
+                },
+                {
+                    "X": 600,
+                    "Y": 0
+                },
+                {
+                    "X": 600,
+                    "Y": 100
+                },
+                {
+                    "X": 500,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 6,
+            "KeyCodes": [
+                53
+            ],
+            "ShiftText": "%",
+            "Text": "5",
+            "TextPosition": {
+                "X": 550,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 0,
+                    "Y": 100
+                },
+                {
+                    "X": 100,
+                    "Y": 100
+                },
+                {
+                    "X": 100,
+                    "Y": 200
+                },
+                {
+                    "X": 0,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 7,
+            "KeyCodes": [
+                9
+            ],
+            "ShiftText": "Q",
+            "TextPosition": {
+                "X": 50,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 100,
+                    "Y": 100
+                },
+                {
+                    "X": 200,
+                    "Y": 100
+                },
+                {
+                    "X": 200,
+                    "Y": 200
+                },
+                {
+                    "X": 100,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 8,
+            "KeyCodes": [
+                81
+            ],
+            "ShiftText": "",
+            "Text": "Q",
+            "TextPosition": {
+                "X": 150,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 200,
+                    "Y": 100
+                },
+                {
+                    "X": 300,
+                    "Y": 100
+                },
+                {
+                    "X": 300,
+                    "Y": 200
+                },
+                {
+                    "X": 200,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 9,
+            "KeyCodes": [
+                87
+            ],
+            "ShiftText": "W",
+            "Text": "W",
+            "TextPosition": {
+                "X": 250,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 300,
+                    "Y": 100
+                },
+                {
+                    "X": 400,
+                    "Y": 100
+                },
+                {
+                    "X": 400,
+                    "Y": 200
+                },
+                {
+                    "X": 300,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 10,
+            "KeyCodes": [
+                69
+            ],
+            "ShiftText": "E",
+            "Text": "E",
+            "TextPosition": {
+                "X": 350,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 400,
+                    "Y": 100
+                },
+                {
+                    "X": 500,
+                    "Y": 100
+                },
+                {
+                    "X": 500,
+                    "Y": 200
+                },
+                {
+                    "X": 400,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 11,
+            "KeyCodes": [
+                82
+            ],
+            "ShiftText": "R",
+            "Text": "R",
+            "TextPosition": {
+                "X": 450,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 500,
+                    "Y": 100
+                },
+                {
+                    "X": 600,
+                    "Y": 100
+                },
+                {
+                    "X": 600,
+                    "Y": 200
+                },
+                {
+                    "X": 500,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 12,
+            "KeyCodes": [
+                84
+            ],
+            "ShiftText": "T",
+            "Text": "T",
+            "TextPosition": {
+                "X": 550,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 0,
+                    "Y": 200
+                },
+                {
+                    "X": 100,
+                    "Y": 200
+                },
+                {
+                    "X": 100,
+                    "Y": 300
+                },
+                {
+                    "X": 0,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 13,
+            "KeyCodes": [
+                20
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 50,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 100,
+                    "Y": 200
+                },
+                {
+                    "X": 200,
+                    "Y": 200
+                },
+                {
+                    "X": 200,
+                    "Y": 300
+                },
+                {
+                    "X": 100,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 14,
+            "KeyCodes": [
+                65
+            ],
+            "ShiftText": "A",
+            "Text": "A",
+            "TextPosition": {
+                "X": 150,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 200,
+                    "Y": 200
+                },
+                {
+                    "X": 300,
+                    "Y": 200
+                },
+                {
+                    "X": 300,
+                    "Y": 300
+                },
+                {
+                    "X": 200,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 15,
+            "KeyCodes": [
+                83
+            ],
+            "ShiftText": "S",
+            "Text": "S",
+            "TextPosition": {
+                "X": 250,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 300,
+                    "Y": 200
+                },
+                {
+                    "X": 400,
+                    "Y": 200
+                },
+                {
+                    "X": 400,
+                    "Y": 300
+                },
+                {
+                    "X": 300,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 16,
+            "KeyCodes": [
+                68
+            ],
+            "ShiftText": "D",
+            "Text": "D",
+            "TextPosition": {
+                "X": 350,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 400,
+                    "Y": 200
+                },
+                {
+                    "X": 500,
+                    "Y": 200
+                },
+                {
+                    "X": 500,
+                    "Y": 300
+                },
+                {
+                    "X": 400,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 17,
+            "KeyCodes": [
+                70
+            ],
+            "ShiftText": "F",
+            "Text": "F",
+            "TextPosition": {
+                "X": 450,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 500,
+                    "Y": 200
+                },
+                {
+                    "X": 600,
+                    "Y": 200
+                },
+                {
+                    "X": 600,
+                    "Y": 300
+                },
+                {
+                    "X": 500,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 18,
+            "KeyCodes": [
+                71
+            ],
+            "ShiftText": "G",
+            "Text": "G",
+            "TextPosition": {
+                "X": 550,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 0,
+                    "Y": 300
+                },
+                {
+                    "X": 100,
+                    "Y": 300
+                },
+                {
+                    "X": 100,
+                    "Y": 400
+                },
+                {
+                    "X": 0,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 19,
+            "KeyCodes": [
+                160
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 50,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 100,
+                    "Y": 300
+                },
+                {
+                    "X": 200,
+                    "Y": 300
+                },
+                {
+                    "X": 200,
+                    "Y": 400
+                },
+                {
+                    "X": 100,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 20,
+            "KeyCodes": [
+                90
+            ],
+            "ShiftText": "Z",
+            "Text": "Z",
+            "TextPosition": {
+                "X": 150,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 200,
+                    "Y": 300
+                },
+                {
+                    "X": 300,
+                    "Y": 300
+                },
+                {
+                    "X": 300,
+                    "Y": 400
+                },
+                {
+                    "X": 200,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 21,
+            "KeyCodes": [
+                88
+            ],
+            "ShiftText": "X",
+            "Text": "X",
+            "TextPosition": {
+                "X": 250,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 300,
+                    "Y": 300
+                },
+                {
+                    "X": 400,
+                    "Y": 300
+                },
+                {
+                    "X": 400,
+                    "Y": 400
+                },
+                {
+                    "X": 300,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 22,
+            "KeyCodes": [
+                67
+            ],
+            "ShiftText": "C",
+            "Text": "C",
+            "TextPosition": {
+                "X": 350,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 400,
+                    "Y": 300
+                },
+                {
+                    "X": 500,
+                    "Y": 300
+                },
+                {
+                    "X": 500,
+                    "Y": 400
+                },
+                {
+                    "X": 400,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 23,
+            "KeyCodes": [
+                86
+            ],
+            "ShiftText": "V",
+            "Text": "V",
+            "TextPosition": {
+                "X": 450,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 500,
+                    "Y": 300
+                },
+                {
+                    "X": 600,
+                    "Y": 300
+                },
+                {
+                    "X": 600,
+                    "Y": 400
+                },
+                {
+                    "X": 500,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 24,
+            "KeyCodes": [
+                66
+            ],
+            "ShiftText": "B",
+            "Text": "B",
+            "TextPosition": {
+                "X": 550,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 200,
+                    "Y": 400
+                },
+                {
+                    "X": 300,
+                    "Y": 400
+                },
+                {
+                    "X": 300,
+                    "Y": 500
+                },
+                {
+                    "X": 200,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 25,
+            "KeyCodes": [
+                162
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 50,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 300,
+                    "Y": 400
+                },
+                {
+                    "X": 400,
+                    "Y": 400
+                },
+                {
+                    "X": 400,
+                    "Y": 500
+                },
+                {
+                    "X": 300,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 26,
+            "KeyCodes": [
+                91
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 150,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 400,
+                    "Y": 400
+                },
+                {
+                    "X": 500,
+                    "Y": 400
+                },
+                {
+                    "X": 500,
+                    "Y": 500
+                },
+                {
+                    "X": 400,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 27,
+            "KeyCodes": [
+                164
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 250,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 500,
+                    "Y": 400
+                },
+                {
+                    "X": 600,
+                    "Y": 400
+                },
+                {
+                    "X": 600,
+                    "Y": 500
+                },
+                {
+                    "X": 500,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 28,
+            "KeyCodes": [
+                32
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 450,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 600,
+                    "Y": 400
+                },
+                {
+                    "X": 700,
+                    "Y": 400
+                },
+                {
+                    "X": 700,
+                    "Y": 500
+                },
+                {
+                    "X": 600,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 29,
+            "KeyCodes": [
+                0
+            ],
+            "ShiftText": "FN0",
+            "Text": "FN0",
+            "TextPosition": {
+                "X": 650,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 800,
+                    "Y": 0
+                },
+                {
+                    "X": 900,
+                    "Y": 0
+                },
+                {
+                    "X": 900,
+                    "Y": 100
+                },
+                {
+                    "X": 800,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 30,
+            "KeyCodes": [
+                54
+            ],
+            "ShiftText": "^",
+            "Text": "6",
+            "TextPosition": {
+                "X": 850,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 900,
+                    "Y": 0
+                },
+                {
+                    "X": 1000,
+                    "Y": 0
+                },
+                {
+                    "X": 1000,
+                    "Y": 100
+                },
+                {
+                    "X": 900,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 31,
+            "KeyCodes": [
+                55
+            ],
+            "ShiftText": "&",
+            "Text": "7",
+            "TextPosition": {
+                "X": 950,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1000,
+                    "Y": 0
+                },
+                {
+                    "X": 1100,
+                    "Y": 0
+                },
+                {
+                    "X": 1100,
+                    "Y": 100
+                },
+                {
+                    "X": 1000,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 32,
+            "KeyCodes": [
+                56
+            ],
+            "ShiftText": "*",
+            "Text": "8",
+            "TextPosition": {
+                "X": 1050,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1100,
+                    "Y": 0
+                },
+                {
+                    "X": 1200,
+                    "Y": 0
+                },
+                {
+                    "X": 1200,
+                    "Y": 100
+                },
+                {
+                    "X": 1100,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 33,
+            "KeyCodes": [
+                57
+            ],
+            "ShiftText": "(",
+            "Text": "9",
+            "TextPosition": {
+                "X": 1150,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1200,
+                    "Y": 0
+                },
+                {
+                    "X": 1300,
+                    "Y": 0
+                },
+                {
+                    "X": 1300,
+                    "Y": 100
+                },
+                {
+                    "X": 1200,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 34,
+            "KeyCodes": [
+                48
+            ],
+            "ShiftText": ")",
+            "Text": "0",
+            "TextPosition": {
+                "X": 1250,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1300,
+                    "Y": 0
+                },
+                {
+                    "X": 1400,
+                    "Y": 0
+                },
+                {
+                    "X": 1400,
+                    "Y": 100
+                },
+                {
+                    "X": 1300,
+                    "Y": 100
+                }
+            ],
+            "ChangeOnCaps": true,
+            "Id": 35,
+            "KeyCodes": [
+                8
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 1350,
+                "Y": 50
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 800,
+                    "Y": 100
+                },
+                {
+                    "X": 900,
+                    "Y": 100
+                },
+                {
+                    "X": 900,
+                    "Y": 200
+                },
+                {
+                    "X": 800,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 36,
+            "KeyCodes": [
+                89
+            ],
+            "ShiftText": "Y",
+            "Text": "Y",
+            "TextPosition": {
+                "X": 850,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 900,
+                    "Y": 100
+                },
+                {
+                    "X": 1000,
+                    "Y": 100
+                },
+                {
+                    "X": 1000,
+                    "Y": 200
+                },
+                {
+                    "X": 900,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 37,
+            "KeyCodes": [
+                85
+            ],
+            "ShiftText": "U",
+            "Text": "U",
+            "TextPosition": {
+                "X": 950,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1000,
+                    "Y": 100
+                },
+                {
+                    "X": 1100,
+                    "Y": 100
+                },
+                {
+                    "X": 1100,
+                    "Y": 200
+                },
+                {
+                    "X": 1000,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 38,
+            "KeyCodes": [
+                73
+            ],
+            "ShiftText": "I",
+            "Text": "I",
+            "TextPosition": {
+                "X": 1050,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1100,
+                    "Y": 100
+                },
+                {
+                    "X": 1200,
+                    "Y": 100
+                },
+                {
+                    "X": 1200,
+                    "Y": 200
+                },
+                {
+                    "X": 1100,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 39,
+            "KeyCodes": [
+                79
+            ],
+            "ShiftText": "O",
+            "Text": "O",
+            "TextPosition": {
+                "X": 1150,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1200,
+                    "Y": 100
+                },
+                {
+                    "X": 1300,
+                    "Y": 100
+                },
+                {
+                    "X": 1300,
+                    "Y": 200
+                },
+                {
+                    "X": 1200,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 40,
+            "KeyCodes": [
+                80
+            ],
+            "ShiftText": "P",
+            "Text": "P",
+            "TextPosition": {
+                "X": 1250,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1300,
+                    "Y": 100
+                },
+                {
+                    "X": 1400,
+                    "Y": 100
+                },
+                {
+                    "X": 1400,
+                    "Y": 200
+                },
+                {
+                    "X": 1300,
+                    "Y": 200
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 41,
+            "KeyCodes": [
+                46
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 1350,
+                "Y": 150
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 800,
+                    "Y": 200
+                },
+                {
+                    "X": 900,
+                    "Y": 200
+                },
+                {
+                    "X": 900,
+                    "Y": 300
+                },
+                {
+                    "X": 800,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 42,
+            "KeyCodes": [
+                72
+            ],
+            "ShiftText": "H",
+            "Text": "H",
+            "TextPosition": {
+                "X": 850,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 900,
+                    "Y": 200
+                },
+                {
+                    "X": 1000,
+                    "Y": 200
+                },
+                {
+                    "X": 1000,
+                    "Y": 300
+                },
+                {
+                    "X": 900,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 43,
+            "KeyCodes": [
+                74
+            ],
+            "ShiftText": "J",
+            "Text": "J",
+            "TextPosition": {
+                "X": 950,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1000,
+                    "Y": 200
+                },
+                {
+                    "X": 1100,
+                    "Y": 200
+                },
+                {
+                    "X": 1100,
+                    "Y": 300
+                },
+                {
+                    "X": 1000,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 44,
+            "KeyCodes": [
+                75
+            ],
+            "ShiftText": "K",
+            "Text": "K",
+            "TextPosition": {
+                "X": 1050,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1100,
+                    "Y": 200
+                },
+                {
+                    "X": 1200,
+                    "Y": 200
+                },
+                {
+                    "X": 1200,
+                    "Y": 300
+                },
+                {
+                    "X": 1100,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 45,
+            "KeyCodes": [
+                76
+            ],
+            "ShiftText": "L",
+            "Text": "L",
+            "TextPosition": {
+                "X": 1150,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1200,
+                    "Y": 200
+                },
+                {
+                    "X": 1300,
+                    "Y": 200
+                },
+                {
+                    "X": 1300,
+                    "Y": 300
+                },
+                {
+                    "X": 1200,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 46,
+            "KeyCodes": [
+                186
+            ],
+            "ShiftText": ":",
+            "Text": ";",
+            "TextPosition": {
+                "X": 1250,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1300,
+                    "Y": 200
+                },
+                {
+                    "X": 1400,
+                    "Y": 200
+                },
+                {
+                    "X": 1400,
+                    "Y": 300
+                },
+                {
+                    "X": 1300,
+                    "Y": 300
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 47,
+            "KeyCodes": [
+                13
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 1350,
+                "Y": 250
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 800,
+                    "Y": 300
+                },
+                {
+                    "X": 900,
+                    "Y": 300
+                },
+                {
+                    "X": 900,
+                    "Y": 400
+                },
+                {
+                    "X": 800,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 48,
+            "KeyCodes": [
+                78
+            ],
+            "ShiftText": "N",
+            "Text": "N",
+            "TextPosition": {
+                "X": 850,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 900,
+                    "Y": 300
+                },
+                {
+                    "X": 1000,
+                    "Y": 300
+                },
+                {
+                    "X": 1000,
+                    "Y": 400
+                },
+                {
+                    "X": 900,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 49,
+            "KeyCodes": [
+                77
+            ],
+            "ShiftText": "M",
+            "Text": "M",
+            "TextPosition": {
+                "X": 950,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1000,
+                    "Y": 300
+                },
+                {
+                    "X": 1100,
+                    "Y": 300
+                },
+                {
+                    "X": 1100,
+                    "Y": 400
+                },
+                {
+                    "X": 1000,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 50,
+            "KeyCodes": [
+                38
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 1050,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1100,
+                    "Y": 300
+                },
+                {
+                    "X": 1200,
+                    "Y": 300
+                },
+                {
+                    "X": 1200,
+                    "Y": 400
+                },
+                {
+                    "X": 1100,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 51,
+            "KeyCodes": [
+                188
+            ],
+            "ShiftText": "<",
+            "Text": ",",
+            "TextPosition": {
+                "X": 1150,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1200,
+                    "Y": 300
+                },
+                {
+                    "X": 1300,
+                    "Y": 300
+                },
+                {
+                    "X": 1300,
+                    "Y": 400
+                },
+                {
+                    "X": 1200,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 52,
+            "KeyCodes": [
+                190
+            ],
+            "ShiftText": ">",
+            "Text": ".",
+            "TextPosition": {
+                "X": 1250,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1300,
+                    "Y": 300
+                },
+                {
+                    "X": 1400,
+                    "Y": 300
+                },
+                {
+                    "X": 1400,
+                    "Y": 400
+                },
+                {
+                    "X": 1300,
+                    "Y": 400
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 53,
+            "KeyCodes": [
+                161
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 1350,
+                "Y": 350
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 700,
+                    "Y": 400
+                },
+                {
+                    "X": 800,
+                    "Y": 400
+                },
+                {
+                    "X": 800,
+                    "Y": 500
+                },
+                {
+                    "X": 700,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 54,
+            "KeyCodes": [
+                162
+            ],
+            "ShiftText": "FN1",
+            "Text": "FN1",
+            "TextPosition": {
+                "X": 750,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 800,
+                    "Y": 400
+                },
+                {
+                    "X": 900,
+                    "Y": 400
+                },
+                {
+                    "X": 900,
+                    "Y": 500
+                },
+                {
+                    "X": 800,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 55,
+            "KeyCodes": [
+                32
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 150,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 900,
+                    "Y": 400
+                },
+                {
+                    "X": 1000,
+                    "Y": 400
+                },
+                {
+                    "X": 1000,
+                    "Y": 500
+                },
+                {
+                    "X": 900,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 56,
+            "KeyCodes": [
+                37
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 250,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1000,
+                    "Y": 400
+                },
+                {
+                    "X": 1100,
+                    "Y": 400
+                },
+                {
+                    "X": 1100,
+                    "Y": 500
+                },
+                {
+                    "X": 1000,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 57,
+            "KeyCodes": [
+                40
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 450,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 1100,
+                    "Y": 400
+                },
+                {
+                    "X": 1200,
+                    "Y": 400
+                },
+                {
+                    "X": 1200,
+                    "Y": 500
+                },
+                {
+                    "X": 1100,
+                    "Y": 500
+                }
+            ],
+            "ChangeOnCaps": false,
+            "Id": 58,
+            "KeyCodes": [
+                39
+            ],
+            "ShiftText": "",
+            "TextPosition": {
+                "X": 650,
+                "Y": 450
+            },
+            "__type": "KeyboardKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 600,
+                    "Y": 50
+                },
+                {
+                    "X": 700,
+                    "Y": 0
+                },
+                {
+                    "X": 700,
+                    "Y": 200
+                },
+                {
+                    "X": 600,
+                    "Y": 200
+                }
+            ],
+            "Id": 100,
+            "KeyCodes": [
+                1
+            ],
+            "Text": "R",
+            "TextPosition": {
+                "X": 650,
+                "Y": 100
+            },
+            "__type": "MouseKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 700,
+                    "Y": 0
+                },
+                {
+                    "X": 800,
+                    "Y": 50
+                },
+                {
+                    "X": 800,
+                    "Y": 200
+                },
+                {
+                    "X": 700,
+                    "Y": 200
+                }
+            ],
+            "Id": 101,
+            "KeyCodes": [
+                0
+            ],
+            "Text": "L",
+            "TextPosition": {
+                "X": 750,
+                "Y": 100
+            },
+            "__type": "MouseKey"
+        },
+        {
+            "Id": 102,
+            "KeyCodes": [
+            ],
+            "Location": {
+                "X": 700,
+                "Y": 300
+            },
+            "Radius": 95,
+            "__type": "MouseSpeedIndicator"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 775,
+                    "Y": 225
+                },
+                {
+                    "X": 800,
+                    "Y": 225
+                },
+                {
+                    "X": 800,
+                    "Y": 300
+                },
+                {
+                    "X": 775,
+                    "Y": 300
+                }
+            ],
+            "Id": 103,
+            "KeyCodes": [
+                3
+            ],
+            "Text": "5",
+            "TextPosition": {
+                "X": 781,
+                "Y": 350
+            },
+            "__type": "MouseKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 776,
+                    "Y": 150
+                },
+                {
+                    "X": 800,
+                    "Y": 150
+                },
+                {
+                    "X": 800,
+                    "Y": 225
+                },
+                {
+                    "X": 775,
+                    "Y": 225
+                }
+            ],
+            "Id": 104,
+            "KeyCodes": [
+                4
+            ],
+            "Text": "4",
+            "TextPosition": {
+                "X": 781,
+                "Y": 250
+            },
+            "__type": "MouseKey"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 687,
+                    "Y": 125
+                },
+                {
+                    "X": 712,
+                    "Y": 125
+                },
+                {
+                    "X": 712,
+                    "Y": 150
+                },
+                {
+                    "X": 687,
+                    "Y": 150
+                }
+            ],
+            "Id": 105,
+            "KeyCodes": [
+                1
+            ],
+            "Text": "↓",
+            "TextPosition": {
+                "X": 150,
+                "Y": 175
+            },
+            "__type": "MouseScroll"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 687,
+                    "Y": 50
+                },
+                {
+                    "X": 712,
+                    "Y": 50
+                },
+                {
+                    "X": 712,
+                    "Y": 75
+                },
+                {
+                    "X": 687,
+                    "Y": 75
+                }
+            ],
+            "Id": 106,
+            "KeyCodes": [
+                0
+            ],
+            "Text": "↑",
+            "TextPosition": {
+                "X": 150,
+                "Y": 25
+            },
+            "__type": "MouseScroll"
+        },
+        {
+            "Boundaries": [
+                {
+                    "X": 687,
+                    "Y": 75
+                },
+                {
+                    "X": 712,
+                    "Y": 75
+                },
+                {
+                    "X": 712,
+                    "Y": 125
+                },
+                {
+                    "X": 687,
+                    "Y": 125
+                }
+            ],
+            "Id": 107,
+            "KeyCodes": [
+                2
+            ],
+            "Text": "M",
+            "TextPosition": {
+                "X": 150,
+                "Y": 100
+            },
+            "__type": "MouseKey"
         }
-      ],
-      "KeyCodes": [
-       54
-      ],
-      "Text": "6",
-      "TextPosition": {
-        "X": 150,
-        "Y": 50
-      },
-      "ChangeOnCaps": true,
-      "ShiftText": "^"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 2,
-      "Boundaries": [
-        {
-          "X": 200,
-          "Y": 0
-        },
-        {
-          "X": 300,
-          "Y": 0
-        },
-        {
-          "X": 300,
-          "Y": 100
-        },
-        {
-          "X": 200,
-          "Y": 100
-        }
-      ],
-      "KeyCodes": [
-       55
-      ],
-      "Text": "7",
-      "TextPosition": {
-        "X": 250,
-        "Y": 50
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "&"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 3,
-      "Boundaries": [
-        {
-          "X": 300,
-          "Y": 0
-        },
-        {
-          "X": 400,
-          "Y": 0
-        },
-        {
-          "X": 400,
-          "Y": 100
-        },
-        {
-          "X": 300,
-          "Y": 100
-        }
-      ],
-      "KeyCodes": [
-       56
-      ],
-      "Text": "8",
-      "TextPosition": {
-        "X": 350,
-        "Y": 50
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "*"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 4,
-      "Boundaries": [
-        {
-          "X": 400,
-          "Y": 0
-        },
-        {
-          "X": 500,
-          "Y": 0
-        },
-        {
-          "X": 500,
-          "Y": 100
-        },
-        {
-          "X": 400,
-          "Y": 100
-        }
-      ],
-      "KeyCodes": [
-       57
-      ],
-      "Text": "9",
-      "TextPosition": {
-        "X": 450,
-        "Y": 50
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "("
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 5,
-      "Boundaries": [
-        {
-          "X": 500,
-          "Y": 0
-        },
-        {
-          "X": 600,
-          "Y": 0
-        },
-        {
-          "X": 600,
-          "Y": 100
-        },
-        {
-          "X": 500,
-          "Y": 100
-        }
-      ],
-      "KeyCodes": [
-       48
-      ],
-      "Text": "0",
-      "TextPosition": {
-        "X": 550,
-        "Y": 50
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ")"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 6,
-      "Boundaries": [
-        {
-          "X": 600,
-          "Y": 0
-        },
-        {
-          "X": 700,
-          "Y": 0
-        },
-        {
-          "X": 700,
-          "Y": 100
-        },
-        {
-          "X": 600,
-          "Y": 100
-        }
-      ],
-      "KeyCodes": [
-       8
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 650,
-        "Y": 50
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 7,
-      "Boundaries": [
-        {
-          "X": 100,
-          "Y": 100
-        },
-        {
-          "X": 200,
-          "Y": 100
-        },
-        {
-          "X": 200,
-          "Y": 200
-        },
-        {
-          "X": 100,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       89
-      ],
-      "Text": "Y",
-      "TextPosition": {
-        "X": 150,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "Y"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 8,
-      "Boundaries": [
-        {
-          "X": 200,
-          "Y": 100
-        },
-        {
-          "X": 300,
-          "Y": 100
-        },
-        {
-          "X": 300,
-          "Y": 200
-        },
-        {
-          "X": 200,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       85
-      ],
-      "Text": "U",
-      "TextPosition": {
-        "X": 250,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "U"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 9,
-      "Boundaries": [
-        {
-          "X": 300,
-          "Y": 100
-        },
-        {
-          "X": 400,
-          "Y": 100
-        },
-        {
-          "X": 400,
-          "Y": 200
-        },
-        {
-          "X": 300,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       73
-      ],
-      "Text": "I",
-      "TextPosition": {
-        "X": 350,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "I"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 10,
-      "Boundaries": [
-        {
-          "X": 400,
-          "Y": 100
-        },
-        {
-          "X": 500,
-          "Y": 100
-        },
-        {
-          "X": 500,
-          "Y": 200
-        },
-        {
-          "X": 400,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       79
-      ],
-      "Text": "O",
-      "TextPosition": {
-        "X": 450,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "O"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 11,
-      "Boundaries": [
-        {
-          "X": 500,
-          "Y": 100
-        },
-        {
-          "X": 600,
-          "Y": 100
-        },
-        {
-          "X": 600,
-          "Y": 200
-        },
-        {
-          "X": 500,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       80
-      ],
-      "Text": "P",
-      "TextPosition": {
-        "X": 550,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "P"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 12,
-      "Boundaries": [
-        {
-          "X": 600,
-          "Y": 100
-        },
-        {
-          "X": 700,
-          "Y": 100
-        },
-        {
-          "X": 700,
-          "Y": 200
-        },
-        {
-          "X": 600,
-          "Y": 200
-        }
-      ],
-      "KeyCodes": [
-       46
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 650,
-        "Y": 150
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 13,
-      "Boundaries": [
-        {
-          "X": 100,
-          "Y": 200
-        },
-        {
-          "X": 200,
-          "Y": 200
-        },
-        {
-          "X": 200,
-          "Y": 300
-        },
-        {
-          "X": 100,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       72
-      ],
-      "Text": "H",
-      "TextPosition": {
-        "X": 150,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "H"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 14,
-      "Boundaries": [
-        {
-          "X": 200,
-          "Y": 200
-        },
-        {
-          "X": 300,
-          "Y": 200
-        },
-        {
-          "X": 300,
-          "Y": 300
-        },
-        {
-          "X": 200,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       74
-      ],
-      "Text": "J",
-      "TextPosition": {
-        "X": 250,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "J"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 15,
-      "Boundaries": [
-        {
-          "X": 300,
-          "Y": 200
-        },
-        {
-          "X": 400,
-          "Y": 200
-        },
-        {
-          "X": 400,
-          "Y": 300
-        },
-        {
-          "X": 300,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       75
-      ],
-      "Text": "K",
-      "TextPosition": {
-        "X": 350,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "K"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 16,
-      "Boundaries": [
-        {
-          "X": 400,
-          "Y": 200
-        },
-        {
-          "X": 500,
-          "Y": 200
-        },
-        {
-          "X": 500,
-          "Y": 300
-        },
-        {
-          "X": 400,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       76
-      ],
-      "Text": "L",
-      "TextPosition": {
-        "X": 450,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "L"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 17,
-      "Boundaries": [
-        {
-          "X": 500,
-          "Y": 200
-        },
-        {
-          "X": 600,
-          "Y": 200
-        },
-        {
-          "X": 600,
-          "Y": 300
-        },
-        {
-          "X": 500,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       186
-      ],
-      "Text": ";",
-      "TextPosition": {
-        "X": 550,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ":"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 18,
-      "Boundaries": [
-        {
-          "X": 600,
-          "Y": 200
-        },
-        {
-          "X": 700,
-          "Y": 200
-        },
-        {
-          "X": 700,
-          "Y": 300
-        },
-        {
-          "X": 600,
-          "Y": 300
-        }
-      ],
-      "KeyCodes": [
-       13
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 650,
-        "Y": 250
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 19,
-      "Boundaries": [
-        {
-          "X": 100,
-          "Y": 300
-        },
-        {
-          "X": 200,
-          "Y": 300
-        },
-        {
-          "X": 200,
-          "Y": 400
-        },
-        {
-          "X": 100,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       78
-      ],
-      "Text": "N",
-      "TextPosition": {
-        "X": 150,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "N"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 20,
-      "Boundaries": [
-        {
-          "X": 200,
-          "Y": 300
-        },
-        {
-          "X": 300,
-          "Y": 300
-        },
-        {
-          "X": 300,
-          "Y": 400
-        },
-        {
-          "X": 200,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       77
-      ],
-      "Text": "M",
-      "TextPosition": {
-        "X": 250,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "M"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 21,
-      "Boundaries": [
-        {
-          "X": 300,
-          "Y": 300
-        },
-        {
-          "X": 400,
-          "Y": 300
-        },
-        {
-          "X": 400,
-          "Y": 400
-        },
-        {
-          "X": 300,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       38
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 350,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 22,
-      "Boundaries": [
-        {
-          "X": 400,
-          "Y": 300
-        },
-        {
-          "X": 500,
-          "Y": 300
-        },
-        {
-          "X": 500,
-          "Y": 400
-        },
-        {
-          "X": 400,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       188
-      ],
-      "Text": ",",
-      "TextPosition": {
-        "X": 450,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "<"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 23,
-      "Boundaries": [
-        {
-          "X": 500,
-          "Y": 300
-        },
-        {
-          "X": 600,
-          "Y": 300
-        },
-        {
-          "X": 600,
-          "Y": 400
-        },
-        {
-          "X": 500,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       190
-      ],
-      "Text": ".",
-      "TextPosition": {
-        "X": 550,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ">"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 24,
-      "Boundaries": [
-        {
-          "X": 600,
-          "Y": 300
-        },
-        {
-          "X": 700,
-          "Y": 300
-        },
-        {
-          "X": 700,
-          "Y": 400
-        },
-        {
-          "X": 600,
-          "Y": 400
-        }
-      ],
-      "KeyCodes": [
-       161
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 650,
-        "Y": 350
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 25,
-      "Boundaries": [
-        {
-          "X": 0,
-          "Y": 400
-        },
-        {
-          "X": 100,
-          "Y": 400
-        },
-        {
-          "X": 100,
-          "Y": 500
-        },
-        {
-          "X": 0,
-          "Y": 500
-        }
-      ],
-      "KeyCodes": [
-       0
-      ],
-      "Text": "FN1",
-      "TextPosition": {
-        "X": 50,
-        "Y": 450
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": "FN1"
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 26,
-      "Boundaries": [
-        {
-          "X": 100,
-          "Y": 400
-        },
-        {
-          "X": 200,
-          "Y": 400
-        },
-        {
-          "X": 200,
-          "Y": 500
-        },
-        {
-          "X": 100,
-          "Y": 500
-        }
-      ],
-      "KeyCodes": [
-       32
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 150,
-        "Y": 450
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 27,
-      "Boundaries": [
-        {
-          "X": 200,
-          "Y": 400
-        },
-        {
-          "X": 300,
-          "Y": 400
-        },
-        {
-          "X": 300,
-          "Y": 500
-        },
-        {
-          "X": 200,
-          "Y": 500
-        }
-      ],
-      "KeyCodes": [
-       37
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 250,
-        "Y": 450
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 28,
-      "Boundaries": [
-        {
-          "X": 300,
-          "Y": 400
-        },
-        {
-          "X": 400,
-          "Y": 400
-        },
-        {
-          "X": 400,
-          "Y": 500
-        },
-        {
-          "X": 300,
-          "Y": 500
-        }
-      ],
-      "KeyCodes": [
-       40
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 350,
-        "Y": 450
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    },
-  	{
-      "__type": "KeyboardKey",
-      "Id": 29,
-      "Boundaries": [
-        {
-          "X": 400,
-          "Y": 400
-        },
-        {
-          "X": 500,
-          "Y": 400
-        },
-        {
-          "X": 500,
-          "Y": 500
-        },
-        {
-          "X": 400,
-          "Y": 500
-        }
-      ],
-      "KeyCodes": [
-       39
-      ],
-      "Text": "",
-      "TextPosition": {
-        "X": 450,
-        "Y": 450
-      },
-      "ChangeOnCaps": false,
-      "ShiftText": ""
-    }
-  ],
-  "Height": 500,
-  "Version": 1,
-  "Width": 700
+    ],
+    "Height": 500,
+    "Version": 1,
+    "Width": 1400
 }

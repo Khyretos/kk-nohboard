@@ -1,0 +1,30 @@
+name: linux
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: https://code.forgejo.org/actions/checkout@v7
+
+      # Opens the program on a hidden desktop and uses it. Fails when less than 85% of the code is tested.
+      - name: Test
+        run: packaging/build.sh test
+
+      - name: Make the AppImage
+        run: packaging/build.sh linux
+
+      - name: Upload artifact
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v5
+        with:
+          name: kk-nohboard-linux
+          path: dist/linux/
+          if-no-files-found: error

@@ -1,4 +1,4 @@
-build/
-.git/
-*.md
-*.sh
+.git
+build*
+dist
+docs

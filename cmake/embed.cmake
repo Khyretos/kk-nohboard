@@ -1,0 +1,16 @@
+# Writes assets.cpp with the files in ASSETS ("Name=path" each). The bytes come
+# straight from the file with .incbin, which compiles at once. Needs GCC or Clang.
+set(out "// Made by cmake/embed.cmake\n#include \"app/assets.h\"\n#include <cstddef>\n")
+string(APPEND out "#if defined(__APPLE__)\n#define SYM(n) \"_\" #n\n#define SEC \".const_data\\n\"\n#define END \".text\\n\"\n")
+string(APPEND out "#elif defined(_WIN32)\n#define SYM(n) #n\n#define SEC \".section .rdata,\\\"dr\\\"\\n\"\n#define END \".text\\n\"\n")
+string(APPEND out "#else\n#define SYM(n) #n\n#define SEC \".pushsection .rodata\\n\"\n#define END \".popsection\\n\"\n#endif\n")
+set(tail "")
+foreach(a ${ASSETS})
+    string(REGEX MATCH "^[^=]*" name "${a}")
+    string(REGEX REPLACE "^[^=]*=" "" path "${a}")
+    string(APPEND out "extern \"C\" { extern const unsigned char kkData${name}[]; extern const unsigned char kkEnd${name}[]; }\n")
+    string(APPEND out "__asm__(SEC \".globl \" SYM(kkData${name}) \"\\n.balign 16\\n\" SYM(kkData${name}) \":\\n.incbin \\\"${path}\\\"\\n.globl \" SYM(kkEnd${name}) \"\\n\" SYM(kkEnd${name}) \":\\n.byte 0\\n.balign 16\\n\" END);\n")
+    string(APPEND tail "    case Asset::${name}: return {kkData${name}, size_t(kkEnd${name} - kkData${name})};\n")
+endforeach()
+string(APPEND out "namespace kk {\nBytes asset(Asset a) {\n    switch (a) {\n${tail}    }\n    return {};\n}\n}\n")
+file(WRITE ${OUT} "${out}")

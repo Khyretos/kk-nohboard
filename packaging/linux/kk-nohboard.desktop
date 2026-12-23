@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=KK NohBoard
+Comment=Show your keyboard and mouse on the screen
+Exec=kk-nohboard
+Icon=kk-nohboard
+Terminal=false
+Categories=Utility;AudioVideo;
+Keywords=keyboard;mouse;overlay;stream;keys;nohboard;
+StartupWMClass=kk-nohboard
