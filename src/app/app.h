@@ -173,6 +173,7 @@ private:
     int shot();
     size_t picture() const; // changes when the keyboard must be drawn again
     void closeStep();
+    void restore(); // last_, after going a step back or forward
     void compare(); // with what is in the files: is there something to save?
 
     Keyboard national_ = Keyboard::US;

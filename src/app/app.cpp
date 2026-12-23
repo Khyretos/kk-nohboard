@@ -247,23 +247,25 @@ void App::closeStep() {
 
 void App::compare() { doc.layoutChanged = dump(doc.layout) != savedLayout_, doc.styleChanged = dump(doc.style) != savedStyle_; }
 
+void App::restore() {
+    doc.layout = last_.layout, doc.style = last_.style;
+    input.wantMotion = doc.layout.uses(kk::Kind::MouseSpeed);
+    compare();
+    applyWindow();
+}
 void App::undo() {
     closeStep();
     if (undo_.empty()) return;
     redo_.push_back(last_);
     last_ = undo_.back(), undo_.pop_back();
-    doc.layout = last_.layout, doc.style = last_.style;
-    compare();
-    applyWindow();
+    restore();
 }
 void App::redo() {
     closeStep();
     if (redo_.empty()) return;
     undo_.push_back(last_);
     last_ = redo_.back(), redo_.pop_back();
-    doc.layout = last_.layout, doc.style = last_.style;
-    compare();
-    applyWindow();
+    restore();
 }
 
 void App::open(const std::string& c, const std::string& k, const std::string& s, bool g) {

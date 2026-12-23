@@ -1187,6 +1187,20 @@ TEST_CASE("saving never writes over another style or keyboard") {
     CHECK(a.save());
     CHECK(dump(parseLayout(readFile(a.library.layoutFile("Normal", "us_qwerty")))) == dump(before));
 
+    // A mouse speed that comes back moves again.
+    CHECK_FALSE(a.input.wantMotion);
+    Element ring;
+    ring.id = 9000, ring.kind = Kind::MouseSpeed, ring.center = {50, 50}, ring.radius = 20;
+    a.doc.layout.elements.push_back(ring), a.touched(true, false), p.turns(3);
+    CHECK(a.input.wantMotion);
+    a.doc.layout.elements.pop_back(), a.touched(true, false), p.turns(3);
+    CHECK_FALSE(a.input.wantMotion);
+    a.undo();
+    CHECK(a.input.wantMotion);
+    a.redo();
+    CHECK_FALSE(a.input.wantMotion);
+    CHECK_FALSE(a.doc.changed());
+
     // The built-in style can't be changed: the colours get a file with a name that is free.
     recolour({1, 2, 3});
     CHECK(a.save());
