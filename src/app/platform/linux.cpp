@@ -136,6 +136,7 @@ std::vector<std::filesystem::path> fontDirs() {
 }
 
 void belongsTo(SDL_Window*, SDL_Window*) {}
+void catchRightClicks(SDL_Window*) {}
 
 bool onTopNeedsHelp() { return SDL_GetCurrentVideoDriver() && !std::strcmp(SDL_GetCurrentVideoDriver(), "wayland"); }
 

@@ -38,10 +38,8 @@ bool isX11() {
     return d && !std::strcmp(d, "x11");
 }
 SDL_HitTestResult SDLCALL dragAnywhere(SDL_Window*, const SDL_Point*, void*) {
-    // The right button is for the panel; as part of a title bar it would open the window menu.
-    // The second one still has the button when the system asks because it was let go of; without it
-    // that moment gets lost, and with it the menu.
-    return (SDL_GetGlobalMouseState(nullptr, nullptr) | SDL_GetMouseState(nullptr, nullptr)) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
+    // The right button is for the menu; as part of a title bar it would open the menu of the system.
+    return SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
 }
 void setIcon(SDL_Window* w) {
     Bytes b = asset(Asset::Icon);
@@ -402,6 +400,7 @@ void App::createBoard() {
     setIcon(board->window);
     // On X11 the program moves the window itself: not every desktop does it when a program asks.
     if (!isX11()) SDL_SetWindowHitTest(board->window, dragAnywhere, nullptr);
+    catchRightClicks(board->window);
     applyWindow();
     if (settings.hasPosition && onScreen(settings.x, settings.y, o.w, o.h)) SDL_SetWindowPosition(board->window, settings.x, settings.y);
     SDL_ShowWindow(board->window);
@@ -446,8 +445,13 @@ void App::stack(bool raised) {
 
 void App::front([[maybe_unused]] bool activate) {
     frontAt_ = 0;
-#ifndef _WIN32 // there the panel belongs to the keyboard, and Windows itself keeps it in front
     if (!panel || asking_ || away_ || SDL_GetWindowFlags(panel->window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) return;
+#ifdef _WIN32
+    // The panel belongs to the keyboard there, and Windows itself keeps it in front. But not when both
+    // are on top and the keyboard is put on top again, such as after it was hidden.
+    if (!panelPinned_) return;
+    activate = false;
+#endif
 #ifdef __linux__
     if (desktop == Desktop::Hyprland) {
         // Also when the rule for the panel was too late: only what is pinned can be in front of what is pinned.
@@ -459,7 +463,6 @@ void App::front([[maybe_unused]] bool activate) {
     if (!activate) SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED, "0");
     SDL_RaiseWindow(panel->window);
     SDL_ResetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED);
-#endif
 }
 
 void App::showBoard(bool on) {

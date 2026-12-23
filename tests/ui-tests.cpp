@@ -28,9 +28,10 @@ using namespace kk;
 namespace {
 uint64_t now = 1000; // milliseconds; every turn of the loop takes 5
 SDL_FPoint mouse{};  // on the screen
-bool posting = false, drawing = false;
+bool posting = false, drawing = false, rightClicks = false; // rightClicks: also those that the system sends
 void post(SDL_Event& e) { posting = true, SDL_PushEvent(&e), posting = false; }
 bool SDLCALL onlyOurs(void*, SDL_Event* e) {
+    if (rightClicks && (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN || e->type == SDL_EVENT_MOUSE_BUTTON_UP) && e->button.button == SDL_BUTTON_RIGHT) return true;
     switch (e->type) {
     case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP: case SDL_EVENT_MOUSE_WHEEL:
     case SDL_EVENT_WINDOW_MOUSE_ENTER: case SDL_EVENT_WINDOW_MOUSE_LEAVE: case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -697,6 +698,8 @@ TEST_CASE("key prompts: which keys, how many, where, in which colours") {
     Person p(R"({"FirstRun":false,"Animations":false,"PromptKey":"#0a14c8","PromptPlate":0,"PromptSeconds":1})");
     p.click("panel>prompts");
     REQUIRE(p.app.promptWindow);
+    // Not in front of the key prompts: what the panel covers isn't drawn.
+    SDL_SetWindowPosition(p.app.panel->window, -4000, 0), p.turns(3);
     p.combo({'A'});
     CHECK(p.app.prompts.list().empty()); // typing stays private
     p.combo({0xA2, 'S'});
@@ -1368,6 +1371,40 @@ extern "C" int XFree(void*);
 extern "C" int XQueryTree(void* display, unsigned long window, unsigned long* root, unsigned long* parent, unsigned long** children, unsigned* count);
 #endif
 
+#ifdef _WIN32
+HWND hwnd(Surface& s) {
+    return static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(s.window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+}
+
+TEST_CASE("Windows: every right-click on the keyboard opens the menu, wherever the mouse was before") {
+    Person p(kQuiet);
+    App& a = p.app;
+    HWND w = hwnd(*a.board);
+    POINT screen{20, 12};
+    ClientToScreen(w, &screen);
+    LPARAM inside = MAKELPARAM(20, 12), outside = MAKELPARAM(screen.x, screen.y);
+    auto click = [&](UINT down, LPARAM at, UINT up, LPARAM to) {
+        int x = 0, y = 0;
+        a.menu.reset(), p.turns(2);
+        rightClicks = true;
+        PostMessageW(w, down, down == WM_RBUTTONDOWN ? MK_RBUTTON : HTCAPTION, at), PostMessageW(w, up, up == WM_RBUTTONUP ? 0 : HTCAPTION, to);
+        bool open = p.until([&] { return a.menu != nullptr; });
+        rightClicks = false;
+        REQUIRE(open);
+        SDL_GetWindowPosition(a.menu->window, &x, &y);
+        p.turns(5);
+        CHECK(a.menu); // still there
+        return std::pair(x, y);
+    };
+    // Windows sees a title bar or the inside of a window, and that can change during the click.
+    auto place = click(WM_RBUTTONDOWN, inside, WM_RBUTTONUP, inside);
+    CHECK(click(WM_NCRBUTTONDOWN, outside, WM_NCRBUTTONUP, outside) == place);
+    CHECK(click(WM_RBUTTONDOWN, inside, WM_NCRBUTTONUP, outside) == place);
+    a.menu.reset(), a.showBoard(false), p.turns(3), a.showBoard(true), p.wait(200);
+    CHECK(click(WM_RBUTTONDOWN, inside, WM_NCRBUTTONUP, outside) == place);
+}
+#endif
+
 // As the desktop itself has them.
 bool inFront(Surface& a, Surface& b) {
     auto pa = SDL_GetWindowProperties(a.window), pb = SDL_GetWindowProperties(b.window);
@@ -1421,6 +1458,18 @@ TEST_CASE("the panel is in front of the keyboard, and the menu in front of both"
         CHECK(high(*a.panel) == top);
         a.settings.scale = top ? 150 : 100, a.settings.frame = !a.settings.frame, a.applyWindow();
         CHECK(p.until(good));
+#ifdef _WIN32
+        // Windows itself can put the keyboard in front of the panel when both are on top. Wine only does it while
+        // the panel doesn't belong to the keyboard.
+        if (top) {
+            belongsTo(a.panel->window, nullptr);
+            SetWindowPos(hwnd(*a.panel), hwnd(*a.board), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            belongsTo(a.panel->window, a.board->window);
+            CHECK_FALSE(good());
+            p.mouseOn(a.board->window, SDL_EVENT_MOUSE_BUTTON_DOWN, {3, 3}, SDL_BUTTON_LEFT);
+            CHECK(p.until(good));
+        }
+#endif
         // The menu is in front as long as it is open.
         p.openMenu();
         REQUIRE(a.menu);
