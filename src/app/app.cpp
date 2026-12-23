@@ -39,7 +39,9 @@ bool isX11() {
 }
 SDL_HitTestResult SDLCALL dragAnywhere(SDL_Window*, const SDL_Point*, void*) {
     // The right button is for the panel; as part of a title bar it would open the window menu.
-    return SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
+    // The second one still has the button when the system asks because it was let go of; without it
+    // that moment gets lost, and with it the menu.
+    return (SDL_GetGlobalMouseState(nullptr, nullptr) | SDL_GetMouseState(nullptr, nullptr)) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
 }
 void setIcon(SDL_Window* w) {
     Bytes b = asset(Asset::Icon);
