@@ -54,7 +54,7 @@ FROM scratch AS windows
 COPY --from=windows-build /out/ /
 
 # ---- macOS, for both Apple and Intel processors ----
-FROM crazymax/osxcross:26.1-r0-ubuntu AS osxcross
+FROM crazymax/osxcross:26.5-r0-ubuntu AS osxcross
 FROM ubuntu:24.04 AS macos-build
 RUN apt-get update && apt-get install -y --no-install-recommends clang cmake ninja-build ca-certificates zip \
     && rm -rf /var/lib/apt/lists/*
