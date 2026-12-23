@@ -334,6 +334,25 @@ TEST_CASE("import never replaces or hides what has the same name") {
     CHECK(lib.find("global 2", "k"));
 }
 
+TEST_CASE("import says so when it can't copy") {
+    TempDir from, to;
+    std::string one = readFile(bundled / "Normal/us_qwerty/keyboard.json");
+    writeFile(from.path / "keyboards/Desk/k/keyboard.json", one), writeFile(from.path / "keyboards/Good/k/keyboard.json", one);
+    writeFile(to.path / "Desk", "a file where the folder should come");
+    Library lib(to.path);
+    bool incomplete = false;
+    CHECK(lib.import(from.path, &incomplete) == 1);
+    CHECK(incomplete);
+    CHECK_FALSE(lib.find("Desk", "k"));
+    CHECK(lib.find("Good", "k"));
+    writeFile(from.path / "keyboards/Good/images/deep/p.png", "a");
+    for (int i = 0; i < 2; ++i) { // what is there already is no mistake
+        CHECK(lib.import(from.path / "keyboards/Good", &incomplete) == 1);
+        CHECK_FALSE(incomplete);
+        CHECK(readFile(to.path / "Good/images/deep/p.png") == "a");
+    }
+}
+
 TEST_CASE("keys with the same number, or without one, all stay") {
     Layout l = parseLayout(R"({"Elements":[{"Id":3,"KeyCodes":[65]},{"Id":3,"KeyCodes":[66]},{"KeyCodes":[67]},{"KeyCodes":[1e300]}]})");
     REQUIRE(l.elements.size() == 4);

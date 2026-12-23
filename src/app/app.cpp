@@ -291,7 +291,9 @@ void App::answer(bool saveFirst) {
 }
 
 void App::importFrom(const fs::path& p) {
-    int n = library.import(p);
+    bool incomplete = false;
+    int n = library.import(p, &incomplete);
+    if (incomplete) return say("Not everything could be copied. Is the disk full? Keyboards added: " + std::to_string(n) + ".");
     say(n == 0 ? "No keyboards found there. Pick a folder with a keyboard.json in it, or a whole keyboards folder."
                : n == 1 ? "1 keyboard added." : std::to_string(n) + " keyboards added.");
 }
