@@ -323,14 +323,21 @@ TEST_CASE("Hyprland gets rules for the keyboard, its menu and the key prompts on
     CHECK(has(s, R"(name = "kk-nohboard-prompts-through", enabled = true)"));
     CHECK(has(s, R"(name = "kk-nohboard-menu-top", enabled = true, match = { class = "^kk-nohboard-menu$" }, pin = true)"));
     CHECK(has(s, R"(name = "kk-nohboard-menu", enabled = true, match = { class = "^kk-nohboard-menu$" }, float = true, allows_input = true)"));
-    CHECK_FALSE(has(s, "\"^kk-nohboard$\"")); // never the control panel
+    CHECK(has(s, R"(name = "kk-nohboard-panel", enabled = true, match = { class = "^kk-nohboard$" }, float = true)"));
+    CHECK(has(s, R"(name = "kk-nohboard-panel-top", enabled = true, match = { class = "^kk-nohboard$" }, pin = true)"));
+    CHECK(has(s, R"(name = "kk-nohboard-files", enabled = false)"));
     CHECK(hyprland::apply({false, true, false, true}));
     s = h.last();
     CHECK(has(s, R"(name = "kk-nohboard-keys-top", enabled = false)"));
     CHECK(has(s, R"(name = "kk-nohboard-menu-top", enabled = false)"));
+    CHECK(has(s, R"(name = "kk-nohboard-panel-top", enabled = false)"));
     CHECK(has(s, R"(name = "kk-nohboard-prompts-placing", enabled = true)"));
     hyprland::pin(hyprland::kKeys, false);
     CHECK(has(h.last(), R"(window = "class:^kk-nohboard-keys$", action = "off")"));
+    hyprland::raise(hyprland::kPanel);
+    CHECK(has(h.last(), R"(alter_zorder({ mode = "top", window = "class:^kk-nohboard$" }))"));
+    CHECK(hyprland::apply({.onTop = false, .files = true}));
+    CHECK(has(h.last(), R"(name = "kk-nohboard-files", enabled = true)"));
     h.answer = "unknown request"; // before 0.55
     CHECK_FALSE(hyprland::apply({}));
 }

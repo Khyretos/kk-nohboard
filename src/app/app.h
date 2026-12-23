@@ -83,7 +83,9 @@ public:
     void quit();
     // Asks for a place on the disk and puts a copy of the keyboard or the style there.
     void askFile(bool style);
+    void askFolder(); // with keyboards to add
     void saveCopy(fs::path to, bool style);
+    void openLink(const std::string& url); // in another program, which comes in front of the panel
 
     // ---- windows ----
     void openPanel();
@@ -91,6 +93,8 @@ public:
     // Hidden is never remembered: a new start always shows the keyboard.
     void showBoard(bool on);
     bool boardShown() const { return shown_; }
+    // The part of the key prompts that the panel is in front of, from 0 to 1.
+    float promptsBehind() const;
     void openMenu(int x, int y); // of the keyboard, at this place in its window; menu.cpp
     void drawMenu();
     enum class Desktop { Other, Hyprland, OldHyprland } desktop = Desktop::Other;
@@ -150,7 +154,7 @@ private:
     bool stepOpen_ = false;
 
     // What the program sends to itself, in user.code of its own event.
-    enum Note { Keys, DesktopChanged, Wake, KnockedOn, CopyLayout, CopyStyle, NoDialog };
+    enum Note { Keys, DesktopChanged, Wake, KnockedOn, CopyLayout, CopyStyle, AddFolder, NoFolder, NoDialog, NoFile };
     void post(Note n, void* data = nullptr) const;
     void event(const SDL_Event& e);
     void note(const SDL_UserEvent& e);
@@ -185,7 +189,15 @@ private:
     std::optional<SDL_FPoint> hold_; // and the keyboard
     void askDesktop();               // tells Hyprland what the windows may do; nothing on other desktops
     std::optional<hyprland::Rules> asked_;
-    bool pinned_ = false;
+    // The panel is always in front of the keyboard: as high as it is, and the last one that came to the front.
+    void stack(bool raised = false); // gives both their height; raised: the keyboard may have come to the front
+    void front(bool activate); // brings the panel to the front
+    void frontSoon(int ms) { frontAt_ = clock() + uint64_t(ms); }
+    std::optional<SDL_FRect> behindPanel() const; // in the window of the key prompts
+    bool pinned_ = false, panelPinned_ = false;
+    int asking_ = 0;    // windows to choose a file that are open; they must come in front of everything here
+    bool away_ = false; // another program was opened from the panel, until the panel is used again
+    uint64_t frontAt_ = 0;
     int settle_ = 0; // how often the place of new key prompts must still be confirmed
     uint64_t settleAt_ = 0;
     SDL_Point promptAt_{};

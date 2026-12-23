@@ -7,6 +7,9 @@
 
 namespace kk {
 namespace {
+HWND handle(SDL_Window* w) {
+    return static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+}
 std::filesystem::path known(REFKNOWNFOLDERID id) {
     PWSTR p = nullptr;
     std::filesystem::path out;
@@ -17,7 +20,7 @@ std::filesystem::path known(REFKNOWNFOLDERID id) {
 } // namespace
 
 bool setClickThrough(SDL_Window* w, bool on) {
-    auto h = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    HWND h = handle(w);
     if (!h) return false;
     LONG_PTR style = GetWindowLongPtrW(h, GWL_EXSTYLE);
     if (on) {
@@ -27,6 +30,13 @@ bool setClickThrough(SDL_Window* w, bool on) {
         SetWindowLongPtrW(h, GWL_EXSTYLE, style & ~LONG_PTR(WS_EX_TRANSPARENT | WS_EX_LAYERED));
     }
     return true;
+}
+
+void belongsTo(SDL_Window* w, SDL_Window* other) {
+    HWND h = handle(w), o = other ? handle(other) : nullptr;
+    if (!h || (other && !o)) return;
+    SetWindowLongPtrW(h, GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(o));
+    SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE) | WS_EX_APPWINDOW); // still a button in the taskbar
 }
 
 void endWithDesktop() {}

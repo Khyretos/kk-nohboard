@@ -68,6 +68,11 @@ std::string lua(const Rules& r) {
            // gets no clicks unless it asks for them: they would go to the keyboard below it.
            rule("kk-nohboard-menu", kMenu, true, "float = true, allows_input = true, " + bare) +
            rule("kk-nohboard-menu-top", kMenu, r.onTop, "pin = true") +
+           // Hyprland draws every floating window above the tiled ones, so a tiled panel is behind the keyboard.
+           rule("kk-nohboard-panel", kPanel, true, "float = true") +
+           rule("kk-nohboard-panel-top", kPanel, r.onTop, "pin = true") +
+           // The window to choose a file belongs to another program. Tiled, it would open behind the panel.
+           rule("kk-nohboard-files", "(.*portal.*|[Zz]enity|org[.]gnome[.]Nautilus)", r.files, "float = true") +
            rule("kk-nohboard-prompts", kPrompts, true, "float = true, pin = true, no_initial_focus = true, " + bare) + //
            rule("kk-nohboard-prompts-through", kPrompts, !r.placing, "no_focus = true") +   //
            // Without this a window that nothing manages gets no clicks, and it can't be dragged.
@@ -78,6 +83,10 @@ bool apply(const Rules& r) { return ask(lua(r)) == "ok"; }
 
 void pin(const char* windowClass, bool on) {
     ask(std::string("hl.dispatch(hl.dsp.window.pin({ window = \"class:^") + windowClass + "$\", action = \"" + (on ? "on" : "off") + "\" }))");
+}
+
+void raise(const char* windowClass) {
+    ask(std::string("hl.dispatch(hl.dsp.window.alter_zorder({ mode = \"top\", window = \"class:^") + windowClass + "$\" }))");
 }
 
 void onReload(void (*callback)(void*), void* data) {

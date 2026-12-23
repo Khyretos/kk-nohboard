@@ -97,6 +97,19 @@ TEST_CASE("clicks go through and come back") {
     CHECK(real.alpha == 255);
     CHECK(setClickThrough(w, false));
     CHECK(real.longs[GWL_EXSTYLE] == 0x8);
+
+    // The panel belongs to the keyboard, so Windows keeps it in front.
+    SDL_Window* k = SDL_CreateWindow("keyboard", 10, 10, SDL_WINDOW_HIDDEN);
+    belongsTo(w, k); // no window of Windows behind that one
+    CHECK(real.longs[GWLP_HWNDPARENT] == 0);
+    Window keyboard{};
+    SDL_SetPointerProperty(SDL_GetWindowProperties(k), SDL_PROP_WINDOW_WIN32_HWND_POINTER, &keyboard);
+    belongsTo(w, k);
+    CHECK(real.longs[GWLP_HWNDPARENT] == reinterpret_cast<LONG_PTR>(&keyboard));
+    CHECK(real.longs[GWL_EXSTYLE] == (0x8 | WS_EX_APPWINDOW));
+    belongsTo(w, nullptr);
+    CHECK(real.longs[GWLP_HWNDPARENT] == 0);
+    SDL_DestroyWindow(k);
     SDL_DestroyWindow(w);
     SDL_Quit();
 }

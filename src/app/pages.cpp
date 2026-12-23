@@ -19,17 +19,6 @@ std::string lower(std::string s) {
     return s;
 }
 
-// File dialogs answer later and from another thread, so the answer goes through the event queue.
-void SDLCALL dropAnswer(void* window, const char* const* files, int) {
-    if (!files || !*files) return;
-    SDL_Event e{};
-    e.type = SDL_EVENT_DROP_FILE;
-    e.drop.windowID = SDL_WindowID(uintptr_t(window));
-    // The queue doesn't copy the name; a few bytes per chosen file are never given back.
-    e.drop.data = SDL_strdup(*files);
-    SDL_PushEvent(&e);
-}
-
 struct Thumb {
     Layout layout;
     Style style;
@@ -132,7 +121,7 @@ void pageLayouts(App& a) {
     same();
     if (button("new", "New keyboard", Icon::Plus, one)) newName = "", newFolder = "My keyboards", ImGui::OpenPopup("new keyboard");
     same();
-    if (button("import", "Add a folder", Icon::Import, one)) SDL_ShowOpenFolderDialog(dropAnswer, reinterpret_cast<void*>(uintptr_t(SDL_GetWindowID(a.panel->window))), a.panel->window, nullptr, false);
+    if (button("import", "Add a folder", Icon::Import, one)) a.askFolder();
     tip("Pick a folder with keyboards made for NohBoard, or drop one on this window.");
     if (nameDialog(a, "new keyboard", "Name of the new keyboard", "Make it", &newName, &newFolder, nullptr)) {
         if (a.library.taken(fileName(newFolder), fileName(newName))) a.say("That name is already used in this folder.");
@@ -396,6 +385,7 @@ void pageSettings(App& a) {
         ImGui::SetCursorScreenPos({p.x, p.y + h + g});
         if (button("drag", a.placingPrompts ? "Done" : s.promptPlace == 9 ? "Own place (drag again)" : "Drag it somewhere else", Icon::Move, -1, a.placingPrompts || s.promptPlace == 9 ? Tone::Chosen : Tone::Normal, s.prompts))
             a.placingPrompts = !a.placingPrompts, change = true;
+        if (s.prompts && a.promptsBehind() > 0.4f) note("This panel is in front of that place now. Move the panel to see the key prompts.");
         if (onTopNeedsHelp()) note("Your desktop places this window itself. Start the program without SDL_VIDEO_DRIVER=wayland to choose the place here.");
         if (change) a.applyKeys(), a.applyPrompts(), other = true;
     }
@@ -405,15 +395,15 @@ void pageSettings(App& a) {
         row.card("Your files", Icon::Folder);
         float half = (room() - g) / 2;
         note("Your keyboards, styles and settings are plain files in one folder. Nothing you type is ever saved or sent.");
-        if (button("folder", "Open the folder", Icon::Folder, half)) SDL_OpenURL(("file://" + std::string(utf8(a.library.root())[0] == '/' ? "" : "/") + utf8(a.library.root())).c_str());
+        if (button("folder", "Open the folder", Icon::Folder, half)) a.openLink("file://" + std::string(utf8(a.library.root())[0] == '/' ? "" : "/") + utf8(a.library.root()));
         same();
-        if (button("import", "Add keyboards", Icon::Import, half)) SDL_ShowOpenFolderDialog(dropAnswer, reinterpret_cast<void*>(uintptr_t(SDL_GetWindowID(a.panel->window))), a.panel->window, nullptr, false);
+        if (button("import", "Add keyboards", Icon::Import, half)) a.askFolder();
 
         row.card("Made by many", Icon::Heart);
         note("KK NohBoard " KK_VERSION " is based on NohBoard by Eric \"ThoNohT\" Bataille and everyone who helped on it. Free software under the GNU GPL 2.");
-        if (button("original", "The original", Icon::Link, half)) SDL_OpenURL("https://github.com/ThoNohT/NohBoard");
+        if (button("original", "The original", Icon::Link, half)) a.openLink("https://github.com/ThoNohT/NohBoard");
         same();
-        if (button("credits", "All credits", Icon::Heart, half)) SDL_OpenURL("https://github.com/Khyretos/kk-nohboard#credits");
+        if (button("credits", "All credits", Icon::Heart, half)) a.openLink("https://github.com/Khyretos/kk-nohboard#credits");
     }
     if (window) a.applyWindow(), a.settingsChanged();
     if (keys) a.applyKeys(), a.settingsChanged();

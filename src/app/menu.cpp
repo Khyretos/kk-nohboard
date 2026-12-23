@@ -1,6 +1,7 @@
 // The menu of the keyboard window, behind the right mouse button. It is a small window of its own,
 // because the keyboard can be smaller than the menu.
 #include "app.h"
+#include "platform/platform.h"
 #include "ui.h"
 
 #include <algorithm>
@@ -54,6 +55,10 @@ void App::openMenu(int x, int y) {
     }
     ui::setup();
     SDL_ShowWindow(menu->window);
+    // Windows doesn't always put it in front of the panel, which belongs to the keyboard as well.
+    SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED, "0");
+    if (!onTopNeedsHelp()) SDL_RaiseWindow(menu->window);
+    SDL_ResetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED);
     menuFrames_ = 4, menuUsed_ = clock(), menuGone_ = 0;
     // Hyprland draws pinned windows, such as the keyboard, above all others. The rule for the menu does
     // the same for the menu; this is for when it was open before Hyprland knew the rule.

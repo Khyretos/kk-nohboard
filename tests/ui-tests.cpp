@@ -1063,6 +1063,8 @@ TEST_CASE("a copy of a keyboard or style can go anywhere on the disk") {
         p.app.message.clear(), p.app.askFile(style);
         CHECK(p.until([&] { return p.app.message.rfind("Not saved: the window to choose a file can't open.", 0) == 0; }));
     }
+    p.app.askFolder();
+    CHECK(p.until([&] { return p.app.message.rfind("Nothing added: the window to choose a folder can't open.", 0) == 0; }));
     SDL_ResetHint(SDL_HINT_FILE_DIALOG_DRIVER);
 #endif
 }
@@ -1319,33 +1321,150 @@ TEST_CASE("keys that Windows sends arrive") {
     CHECK((GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TRANSPARENT) == 0);
     if (fs::exists("C:/Windows/Fonts/arial.ttf")) CHECK_FALSE(fontFamilies().empty());
 }
+#endif
 
-TEST_CASE("Windows shows the menu in front of the keyboard") {
+#ifdef __linux__
+// Not from the headers of X11: those have names that are ours too.
+extern "C" int XGetClassHint(void* display, unsigned long window, char** nameAndClass);
+extern "C" int XFree(void*);
+extern "C" int XQueryTree(void* display, unsigned long window, unsigned long* root, unsigned long* parent, unsigned long** children, unsigned* count);
+#endif
+
+// As the desktop itself has them.
+bool inFront(Surface& a, Surface& b) {
+    auto pa = SDL_GetWindowProperties(a.window), pb = SDL_GetWindowProperties(b.window);
+#ifdef _WIN32
+    auto handle = [](SDL_PropertiesID p) { return static_cast<HWND>(SDL_GetPointerProperty(p, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr)); };
+    HWND w = handle(pa);
+    while (w && w != handle(pb)) w = GetWindow(w, GW_HWNDNEXT); // from the front to the back
+    return w != nullptr;
+#elif defined(__linux__)
+    void* x = SDL_GetPointerProperty(pa, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
+    unsigned long wa = (unsigned long)SDL_GetNumberProperty(pa, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0), wb = (unsigned long)SDL_GetNumberProperty(pb, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+    unsigned long root = 0, parent = 0, *all = nullptr;
+    unsigned n = 0, ia = 0, ib = 0;
+    XQueryTree(x, wa, &root, &parent, &all, &n), XFree(all), all = nullptr;
+    XQueryTree(x, root, &root, &parent, &all, &n); // from the back to the front
+    for (unsigned i = 0; i < n; ++i) ia = all[i] == wa ? i : ia, ib = all[i] == wb ? i : ib;
+    XFree(all);
+    return ia > ib;
+#else
+    return true;
+#endif
+}
+
+bool high(Surface& s) {
+#ifdef _WIN32
+    HWND w = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(s.window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    return (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+#else
+    return (SDL_GetWindowFlags(s.window) & SDL_WINDOW_ALWAYS_ON_TOP) != 0;
+#endif
+}
+
+TEST_CASE("the panel is in front of the keyboard, and the menu in front of both") {
+    if (!ownPlaces()) return; // only the desktop decides there
     Person p(kQuiet);
     App& a = p.app;
-    auto handle = [](SDL_Window* w) {
-        return static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
-    };
+    auto good = [&] { return inFront(*a.panel, *a.board); };
     for (bool top : {true, false, true}) {
         a.settings.onTop = top, a.applyWindow();
-        a.showBoard(false), a.showBoard(true), p.turns(2);
+        CHECK(p.until(good));
+        CHECK(high(*a.panel) == top);
+        CHECK(high(*a.board) == top);
+        // The keyboard comes to the front when it is clicked, but not for long.
+        SDL_RaiseWindow(a.board->window);
+        p.mouseOn(a.board->window, SDL_EVENT_MOUSE_BUTTON_DOWN, {3, 3}, SDL_BUTTON_LEFT);
+        p.mouseOn(a.board->window, SDL_EVENT_MOUSE_BUTTON_UP, {3, 3}, SDL_BUTTON_LEFT);
+        CHECK(p.until(good));
+        // Hidden and shown, larger, with a title bar.
+        a.showBoard(false), p.turns(3), a.showBoard(true), p.wait(200);
+        CHECK(p.until(good));
+        CHECK(high(*a.panel) == top);
+        a.settings.scale = top ? 150 : 100, a.settings.frame = !a.settings.frame, a.applyWindow();
+        CHECK(p.until(good));
+        // The menu is in front as long as it is open.
         p.openMenu();
-        HWND keyboard = handle(a.board->window), menu = handle(a.menu->window), w = menu;
-        CHECK(((GetWindowLongPtrW(keyboard, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) == top);
-        CHECK(((GetWindowLongPtrW(menu, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) == top);
-        while (w && w != keyboard) w = GetWindow(w, GW_HWNDNEXT); // from the front to the back
-        CHECK(w == keyboard);
+        REQUIRE(a.menu);
+        CHECK(high(*a.menu) == top);
+        CHECK(inFront(*a.menu, *a.board));
+        CHECK(inFront(*a.menu, *a.panel));
+        p.wait(300);
+        REQUIRE(a.menu);
+        CHECK(inFront(*a.menu, *a.panel));
         a.menu.reset();
+        CHECK(p.until(good));
+        // Closed and opened again, and asked for once more while it is open.
+        a.closePanel(), p.turns(2), a.openPanel(), p.turns(2);
+        CHECK(p.until(good));
+        SDL_RaiseWindow(a.board->window), a.openPanel();
+        CHECK(p.until(good));
+        CHECK(high(*a.panel) == top);
     }
 }
+
+#ifdef __linux__
+TEST_CASE("windows of other programs that the panel opens come in front of it") {
+    if (!ownPlaces()) return;
+    Person p(kQuiet);
+    App& a = p.app;
+    SDL_SetHint(SDL_HINT_FILE_DIALOG_DRIVER, "none"); // the answer is there at once: no window
+    a.askFile(false);
+    CHECK_FALSE(high(*a.panel));
+    CHECK_FALSE(high(*a.board));
+    p.turns(3);
+    CHECK(high(*a.panel)); // as before
+    CHECK(high(*a.board));
+    a.askFolder();
+    CHECK_FALSE(high(*a.panel));
+    p.turns(3);
+    CHECK(high(*a.panel));
+    SDL_ResetHint(SDL_HINT_FILE_DIALOG_DRIVER);
+
+    a.openLink(""); // nothing to open
+    CHECK_FALSE(high(*a.panel));
+    CHECK(high(*a.board)); // that one stays where the user wants it
+    p.turns(3);
+    p.mouseOn(a.panel->window, SDL_EVENT_MOUSE_BUTTON_DOWN, {2, 2}, SDL_BUTTON_LEFT);
+    p.mouseOn(a.panel->window, SDL_EVENT_MOUSE_BUTTON_UP, {2, 2}, SDL_BUTTON_LEFT);
+    CHECK(high(*a.panel));
+}
 #endif
+
+TEST_CASE("key prompts don't cover the panel") {
+    if (!ownPlaces()) return;
+    Person p(R"({"FirstRun":false,"Animations":false,"PromptKey":"#0a14c8","PromptPlate":0,"PromptSeconds":15,"Prompts":true})");
+    App& a = p.app;
+    REQUIRE(a.promptWindow);
+    auto seen = [&] { return count(p.look(*a.promptWindow), {10, 20, 200}); };
+    int x = 0, y = 0, w = 0, h = 0;
+    SDL_GetWindowPosition(a.promptWindow->window, &x, &y), SDL_GetWindowSize(a.promptWindow->window, &w, &h);
+    auto panelAt = [&](int px, int py) { SDL_SetWindowPosition(a.panel->window, px, py), SDL_SyncWindow(a.panel->window), p.turns(3); };
+    p.combo({0xA2, 0xA0, 'S'}), p.wait(200);
+    panelAt(x, y - 1000);
+    CHECK(a.promptsBehind() > 0.9f);
+    CHECK(seen() == 0);
+    panelAt(x + w / 2, y - 1000); // half of it
+    CHECK(a.promptsBehind() == doctest::Approx(0.5).epsilon(0.1));
+    int half = seen();
+    panelAt(0, y - 1510);
+    CHECK(a.promptsBehind() == 0);
+    int all = seen();
+    CHECK(all > 1000);
+    CHECK(half > all / 5);
+    CHECK(half < all * 4 / 5);
+    panelAt(x, y - 1000);
+    a.placingPrompts = true, a.applyPrompts(), p.turns(3); // they must be in front to drag them
+    CHECK(seen() > 1000);
+    a.placingPrompts = false, a.applyPrompts(), p.turns(3);
+    CHECK(seen() == 0);
+    a.closePanel(), p.turns(3);
+    CHECK(seen() > 1000);
+}
 
 #ifdef __linux__
 #include <sys/socket.h>
 #include <sys/un.h>
-// Not from the headers of X11: those have names that are ours too.
-extern "C" int XGetClassHint(void* display, unsigned long window, char** nameAndClass);
-extern "C" int XFree(void*);
 #include <unistd.h>
 
 TEST_CASE("settings and keyboards of the first version are taken over") {
@@ -1395,7 +1514,7 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
     TempDir d;
     fs::create_directories(d.path / "hypr/fake");
     std::string before = std::getenv("XDG_RUNTIME_DIR") ? std::getenv("XDG_RUNTIME_DIR") : "";
-    std::atomic<int> asked{0}, menuPinned{0};
+    std::atomic<int> asked{0}, menuPinned{0}, panelPinned{0}, panelRaised{0};
     int fds[2], i = 0;
     for (auto name : {".socket.sock", ".socket2.sock"}) {
         sockaddr_un a{};
@@ -1409,7 +1528,9 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
         for (int c; (c = accept(fds[0], nullptr, nullptr)) >= 0; close(c)) {
             char buf[8192];
             ssize_t n = recv(c, buf, sizeof buf, 0);
-            if (n > 0) ++asked, menuPinned += std::string(buf, size_t(n)).find("class:^kk-nohboard-menu$\", action = \"on\"") != std::string::npos;
+            auto has = [&](const char* what) { return std::string(buf, size_t(std::max<ssize_t>(n, 0))).find(what) != std::string::npos; };
+            if (n > 0) ++asked, menuPinned += has("class:^kk-nohboard-menu$\", action = \"on\"");
+            panelPinned += has("class:^kk-nohboard$\", action = \"on\""), panelRaised += has("mode = \"top\", window = \"class:^kk-nohboard$\"");
             send(c, "ok", 2, MSG_NOSIGNAL);
         }
     });
@@ -1443,7 +1564,16 @@ TEST_CASE("Hyprland: a key pressed before the prompts have their place isn't los
             menuPinned = round;
         }
         CHECK(className(p.app.board->window) == "kk-nohboard-keys");
-        CHECK(className(p.app.panel->window) != "kk-nohboard-menu");
+        CHECK(className(p.app.panel->window) == "kk-nohboard");
+        // The panel is pinned as well, and comes to the front after the keyboard was clicked.
+        p.app.closePanel(), p.turns(2);
+        int pinned = panelPinned, raised = panelRaised;
+        p.app.openPanel();
+        CHECK(p.until([&] { return panelPinned > pinned && panelRaised > raised; }));
+        p.wait(100), raised = panelRaised;
+        p.mouseOn(p.app.board->window, SDL_EVENT_MOUSE_BUTTON_DOWN, {3, 3}, SDL_BUTTON_LEFT);
+        p.mouseOn(p.app.board->window, SDL_EVENT_MOUSE_BUTTON_UP, {3, 3}, SDL_BUTTON_LEFT);
+        CHECK(p.until([&] { return panelRaised > raised; }));
         int n = asked;
         p.app.settings.onTop = false, p.app.applyWindow();
         CHECK(p.until([&] { return asked >= n + 2; })); // the rule and the open window

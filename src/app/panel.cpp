@@ -124,7 +124,7 @@ void access(App& a) {
     if (button("copy", "Copy", Icon::Copy, em(9), Tone::Main)) SDL_SetClipboardText(command), a.say("Copied. Paste it in a terminal.");
 #elif defined(__APPLE__)
     if (button("open", "Open System Settings", Icon::Link, 0, Tone::Main))
-        SDL_OpenURL("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");
+        a.openLink("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");
 #endif
 }
 
