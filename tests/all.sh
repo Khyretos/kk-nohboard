@@ -7,5 +7,5 @@ build=$(cd "${1:-build}" && pwd)
 find "$build" -name '*.gcda' -delete
 "$here/desktop.sh" ctest --test-dir "$build" --output-on-failure
 # Plain Wayland, for what is different there.
-KK_DESKTOP=wayland "$here/desktop.sh" "$build/kk-ui-tests" -tc='key prompts*,settings: every*,the keyboard window*,when the keys*'
+KK_DESKTOP=wayland "$here/desktop.sh" "$build/kk-ui-tests" -tc='key prompts*,settings: every*,the keyboard window*,when the keys*,the right button*,the keyboard can be hidden*'
 "$here/coverage.py" "$build" --min 85

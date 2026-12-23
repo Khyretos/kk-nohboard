@@ -35,7 +35,8 @@ public:
 
     // Puts a folder from somewhere else in the library. Returns how many keyboards were found.
     // What is here stays: something else with the same name gets a number behind it.
-    int import(const fs::path& from);
+    // incomplete: something couldn't be copied, for example because the disk is full.
+    int import(const fs::path& from, bool* incomplete = nullptr);
 
 private:
     fs::path root_;

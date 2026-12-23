@@ -104,7 +104,7 @@ SDL_Texture* Images::get(const fs::path& file, int w, int h) {
     if (file.empty() || w < 1 || h < 1) return nullptr;
     w = std::min(w, 8192), h = std::min(h, 8192);
     std::string key = utf8(file) + "|" + std::to_string(w) + "x" + std::to_string(h);
-    if (auto it = cache_.find(key); it != cache_.end()) return it->second;
+    if (auto it = cache_.find(key); it != cache_.end()) return it->second.used = drawing_, it->second.texture;
     Pixels p;
     try {
         std::string ext = utf8(file.extension());
@@ -118,7 +118,8 @@ SDL_Texture* Images::get(const fs::path& file, int w, int h) {
 SDL_Texture* Images::svg(const std::string& name, const std::string& data, int size) {
     std::string key = name + "|" + std::to_string(size);
     auto it = cache_.find(key);
-    return it != cache_.end() ? it->second : add(key, loadPixels(data, true, size, size));
+    if (it != cache_.end()) it->second.used = drawing_;
+    return it != cache_.end() ? it->second.texture : add(key, loadPixels(data, true, size, size));
 }
 
 SDL_Texture* Images::add(const std::string& key, const Pixels& p) {
@@ -127,13 +128,30 @@ SDL_Texture* Images::add(const std::string& key, const Pixels& p) {
         SDL_UpdateTexture(t, nullptr, p.rgba.data(), p.w * 4);
         SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
     }
-    return cache_[key] = t;
+    size_t bytes = t ? p.rgba.size() : 0;
+    bytes_ += bytes;
+    cache_[key] = {t, bytes, drawing_};
+    return t;
+}
+
+void Images::trim(size_t max) {
+    ++drawing_;
+    while (bytes_ > max) {
+        auto oldest = cache_.end();
+        for (auto it = cache_.begin(); it != cache_.end(); ++it)
+            if (it->second.bytes && (oldest == cache_.end() || it->second.used < oldest->second.used)) oldest = it;
+        if (oldest->second.used + 1 >= drawing_) return; // all of them are on the screen
+        SDL_DestroyTexture(oldest->second.texture);
+        bytes_ -= oldest->second.bytes;
+        cache_.erase(oldest);
+    }
 }
 
 void Images::clear() {
     for (auto& [k, t] : cache_)
-        if (t) SDL_DestroyTexture(t);
+        if (t.texture) SDL_DestroyTexture(t.texture);
     cache_.clear();
+    bytes_ = 0;
 }
 
 Surface::Surface(const Options& o) : events_(o.events) {
@@ -144,6 +162,7 @@ Surface::Surface(const Options& o) : events_(o.events) {
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, o.w);
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, o.h);
     SDL_SetNumberProperty(p, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, Sint64(o.flags | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN));
+    if (o.menuOf) SDL_SetPointerProperty(p, SDL_PROP_WINDOW_CREATE_PARENT_POINTER, o.menuOf), SDL_SetBooleanProperty(p, SDL_PROP_WINDOW_CREATE_MENU_BOOLEAN, true);
     window = SDL_CreateWindowWithProperties(p);
     SDL_DestroyProperties(p);
     if (!window) throw std::runtime_error(std::string("Can't open a window: ") + SDL_GetError());
@@ -199,6 +218,7 @@ void Surface::event(const SDL_Event& e) {
 
 void Surface::draw(const std::function<void()>& content, ImVec4 clear) {
     use();
+    if (images) images->trim();
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGuiIO& io = ImGui::GetIO();
     if (events_) {

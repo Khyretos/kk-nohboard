@@ -28,11 +28,22 @@ public:
     SDL_Texture* get(const fs::path& file, int w, int h);
     SDL_Texture* svg(const std::string& name, const std::string& data, int size);
     void clear();
+    // Before a window is drawn. A picture is kept in every size it was drawn in; when that is more than
+    // max bytes, for example while a window gets another size, the ones not used for longest go away.
+    void trim(size_t max = size_t(96) << 20);
+    size_t bytes() const { return bytes_; }
 
 private:
+    struct Kept {
+        SDL_Texture* texture = nullptr;
+        size_t bytes = 0;
+        uint64_t used = 0; // which drawing of the window
+    };
     SDL_Texture* add(const std::string& key, const Pixels& p);
     SDL_Renderer* r_;
-    std::map<std::string, SDL_Texture*> cache_;
+    std::map<std::string, Kept> cache_;
+    size_t bytes_ = 0;
+    uint64_t drawing_ = 0;
 };
 
 class Surface {
@@ -44,6 +55,7 @@ public:
         SDL_WindowFlags flags = 0;
         bool events = false; // mouse and keyboard for ImGui; the keyboard window has no controls
         bool vsync = false;
+        SDL_Window* menuOf = nullptr; // a menu of that window; x and y count from its corner
     };
     explicit Surface(const Options& o);
     ~Surface();

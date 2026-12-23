@@ -97,7 +97,62 @@ TEST_CASE("clicks go through and come back") {
     CHECK(real.alpha == 255);
     CHECK(setClickThrough(w, false));
     CHECK(real.longs[GWL_EXSTYLE] == 0x8);
+
+    // The panel belongs to the keyboard, so Windows keeps it in front.
+    SDL_Window* k = SDL_CreateWindow("keyboard", 10, 10, SDL_WINDOW_HIDDEN);
+    belongsTo(w, k); // no window of Windows behind that one
+    CHECK(real.longs[GWLP_HWNDPARENT] == 0);
+    Window keyboard{};
+    SDL_SetPointerProperty(SDL_GetWindowProperties(k), SDL_PROP_WINDOW_WIN32_HWND_POINTER, &keyboard);
+    belongsTo(w, k);
+    CHECK(real.longs[GWLP_HWNDPARENT] == reinterpret_cast<LONG_PTR>(&keyboard));
+    CHECK(real.longs[GWL_EXSTYLE] == (0x8 | WS_EX_APPWINDOW));
+    belongsTo(w, nullptr);
+    CHECK(real.longs[GWLP_HWNDPARENT] == 0);
+    SDL_DestroyWindow(k);
     SDL_DestroyWindow(w);
+    SDL_Quit();
+}
+
+TEST_CASE("right-clicks on the keyboard come from Windows itself") {
+    REQUIRE(SDL_Init(SDL_INIT_VIDEO));
+    SDL_Window* w = SDL_CreateWindow("keyboard", 10, 10, SDL_WINDOW_HIDDEN);
+    REQUIRE(w);
+    Window real{}, other{};
+    SDL_SetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_WIN32_HWND_POINTER, &real);
+    catchRightClicks(w);
+    REQUIRE(standin::hook);
+    auto sent = [](HWND h, UINT m, int x, int y) { // is it left to SDL?
+        MSG msg{h, m, 0, MAKELPARAM(x, y)};
+        return standin::hook(nullptr, &msg);
+    };
+    auto arrives = [&](Uint32 type) {
+        SDL_Event e{};
+        REQUIRE(SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP) == 1);
+        CHECK(e.type == type);
+        CHECK(e.button.windowID == SDL_GetWindowID(w));
+        CHECK(e.button.button == SDL_BUTTON_RIGHT);
+        CHECK(e.button.down == (type == SDL_EVENT_MOUSE_BUTTON_DOWN));
+        CHECK((e.button.x == 20 && e.button.y == 12));
+    };
+    // Inside the window, and on what Windows takes for a title bar: that place is on the screen.
+    for (UINT m : {WM_RBUTTONDOWN, WM_RBUTTONDBLCLK}) {
+        CHECK_FALSE(sent(&real, m, 20, 12));
+        arrives(SDL_EVENT_MOUSE_BUTTON_DOWN);
+    }
+    for (UINT m : {WM_NCRBUTTONDOWN, WM_NCRBUTTONDBLCLK}) {
+        CHECK_FALSE(sent(&real, m, -280, 52));
+        arrives(SDL_EVENT_MOUSE_BUTTON_DOWN);
+    }
+    CHECK_FALSE(sent(&real, WM_RBUTTONUP, 20, 12));
+    arrives(SDL_EVENT_MOUSE_BUTTON_UP);
+    CHECK_FALSE(sent(&real, WM_NCRBUTTONUP, -280, 52));
+    arrives(SDL_EVENT_MOUSE_BUTTON_UP);
+    // Everything else is for SDL, and so is a window that is gone.
+    CHECK(sent(&real, WM_INPUT, 20, 12));
+    CHECK(sent(&other, WM_RBUTTONUP, 20, 12));
+    SDL_DestroyWindow(w);
+    CHECK(sent(&real, WM_RBUTTONUP, 20, 12));
     SDL_Quit();
 }
 

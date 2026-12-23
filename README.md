@@ -16,7 +16,7 @@
 - **Shows every key, mouse button, wheel turn and mouse movement** the moment it happens.
 - **63 keyboards included.** Your own NohBoard layouts and styles keep working.
 - **Key prompts for tutorials:** `Ctrl + Shift + S` large on the screen. You choose how many, where, how long and in which colours.
-- **Draw your own keyboard:** drag keys, resize them, press a key to connect it, undo everything.
+- **Draw your own keyboard:** drag keys, resize them, press a key to connect it or type its number, undo everything.
 - **Every colour is yours:** keys, letters, lines, pictures and background.
 - **See-through and click-through:** put it on top of your game and click right through it.
 - **Never records what you type.** Nothing is saved, nothing is sent.
@@ -40,8 +40,10 @@
 ## Start
 
 1. Download the file for your system from the [releases](../../releases).
-2. Start it. The control panel opens the first time. Later: right-click the keyboard, or press `Ctrl + Alt + K`.
+2. Start it. The control panel opens the first time. Later: right-click the keyboard and choose **Control panel**, or press `Ctrl + Alt + K`.
 3. Pick a keyboard.
+
+**Out of the way for a moment?** Right-click the keyboard and choose **Hide keyboard**. It comes back with the icon in the system tray, with the eye in the control panel, or when you start KK NohBoard again. This works on every desktop, also without title bars.
 
 Used the older version? Your keyboards, styles and settings are copied the first time. The old files stay where they are.
 
@@ -61,7 +63,7 @@ Used the older version? Your keyboards, styles and settings are copied the first
 
 KK NohBoard uses XWayland by default, because Wayland itself doesn't let a program stay on top or choose its own place. Do you want plain Wayland? Start it with `SDL_VIDEO_DRIVER=wayland` and let your desktop keep the window on top.
 
-**Hyprland** (0.55 or newer, with Lua settings) needs nothing from you. KK NohBoard asks it to keep the keyboard on top, to let clicks through and to leave out blur, shadow and border. It never changes your settings files. For your own window rules: the keyboard has the class `kk-nohboard-keys`, the key prompts `kk-nohboard-prompts`.
+**Hyprland** (0.55 or newer, with Lua settings) needs nothing from you. KK NohBoard asks it to keep the keyboard on top, to let clicks through and to leave out blur, shadow and border. It never changes your settings files. For your own window rules: the keyboard has the class `kk-nohboard-keys`, the key prompts `kk-nohboard-prompts`, the right-click menu `kk-nohboard-menu`, the control panel `kk-nohboard`. The control panel floats, so that the keyboard doesn't cover it.
 
 ## Your files
 

@@ -43,6 +43,7 @@ constexpr CGEventFlags kCGEventFlagMaskAlphaShift = 0x10000;
 // What the test decides and sees.
 namespace standin {
 inline std::mutex mutex;
+inline int forget = 0; // a stop just before the loop runs is lost, as on a real Mac
 inline std::condition_variable change;
 inline bool allowed = true, asked = false, stopped = false;
 inline CGEventFlags flags = 0;
@@ -62,6 +63,7 @@ inline CFRunLoopRef CFRunLoopGetCurrent() { return &standin::stopped; }
 inline void CFRunLoopAddSource(CFRunLoopRef, CFRunLoopSourceRef, int) {}
 inline void CFRunLoopRunInMode(int, double, bool) {
     std::unique_lock l(standin::mutex);
+    if (standin::forget > 0) --standin::forget, standin::stopped = false;
     standin::change.wait(l, [] { return standin::stopped; });
     standin::stopped = false;
 }

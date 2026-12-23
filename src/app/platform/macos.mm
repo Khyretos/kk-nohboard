@@ -13,6 +13,8 @@ bool setClickThrough(SDL_Window* w, bool on) {
     return window != nil;
 }
 
+void belongsTo(SDL_Window*, SDL_Window*) {}
+void catchRightClicks(SDL_Window*) {}
 void endWithDesktop() {}
 
 std::filesystem::path dataDir() { return home() / "Library/Application Support/KK NohBoard"; }

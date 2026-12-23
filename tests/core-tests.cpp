@@ -262,6 +262,25 @@ TEST_CASE("the keyboards in the program are unpacked, own files stay") {
     CHECK(lib.find("khyretos", "sofle-left"));
 }
 
+TEST_CASE("the bundled keyboards have mouse keys for buttons of the mouse only") {
+    for (auto& f : fs::recursive_directory_iterator(bundled)) {
+        if (f.path().filename() != "keyboard.json") continue;
+        CAPTURE(utf8(f.path()));
+        for (auto& e : parseLayout(readFile(f.path())).elements)
+            if (e.kind == Kind::MouseButton)
+                for (int c : e.codes) CHECK(c < 5);
+    }
+}
+
+TEST_CASE("folders that differ in capitals only stay apart") {
+    TempDir d;
+    for (auto f : {"Test/b", "test/a", "Test/c", "test/d", "TEST/a", "other/x"}) writeFile(d.path / f / "keyboard.json", "{}");
+    Library lib(d.path);
+    size_t folders = 0; // one, on systems where these names are the same
+    for (auto& f : fs::directory_iterator(d.path)) folders += f.is_directory();
+    CHECK(lib.categories().size() == folders);
+}
+
 TEST_CASE("import finds keyboards at every depth") {
     TempDir a, b, c, d;
     CHECK(Library(a.path).import(source) == 63);
@@ -313,6 +332,25 @@ TEST_CASE("import never replaces or hides what has the same name") {
     writeFile(from.path / "global/k/keyboard.json", one);
     CHECK(lib.import(from.path / "global" / "k") == 1);
     CHECK(lib.find("global 2", "k"));
+}
+
+TEST_CASE("import says so when it can't copy") {
+    TempDir from, to;
+    std::string one = readFile(bundled / "Normal/us_qwerty/keyboard.json");
+    writeFile(from.path / "keyboards/Desk/k/keyboard.json", one), writeFile(from.path / "keyboards/Good/k/keyboard.json", one);
+    writeFile(to.path / "Desk", "a file where the folder should come");
+    Library lib(to.path);
+    bool incomplete = false;
+    CHECK(lib.import(from.path, &incomplete) == 1);
+    CHECK(incomplete);
+    CHECK_FALSE(lib.find("Desk", "k"));
+    CHECK(lib.find("Good", "k"));
+    writeFile(from.path / "keyboards/Good/images/deep/p.png", "a");
+    for (int i = 0; i < 2; ++i) { // what is there already is no mistake
+        CHECK(lib.import(from.path / "keyboards/Good", &incomplete) == 1);
+        CHECK_FALSE(incomplete);
+        CHECK(readFile(to.path / "Good/images/deep/p.png") == "a");
+    }
 }
 
 TEST_CASE("keys with the same number, or without one, all stay") {

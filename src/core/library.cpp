@@ -54,7 +54,9 @@ void Library::scan() {
         }
     }
     std::sort(entries_.begin(), entries_.end(), [](auto& a, auto& b) {
-        return a.category != b.category ? byName(a.category, b.category) : byName(a.name, b.name);
+        if (a.category == b.category) return byName(a.name, b.name);
+        // "Test" and "test" are two folders on Linux; each keeps its keyboards together.
+        return byName(a.category, b.category) || (!byName(b.category, a.category) && a.category < b.category);
     });
     global_ = stylesIn(root_ / "global");
 }
@@ -109,23 +111,33 @@ template <class F> std::string freeName(const std::string& name, F&& fits) {
     for (int i = 2; !fits(s); ++i) s = name + " " + std::to_string(i);
     return s;
 }
-void copyNew(const fs::path& from, const fs::path& to) {
-    std::error_code ec;
+bool copyNew(const fs::path& from, const fs::path& to) {
+    std::error_code ec, ec2;
+    if (fs::is_directory(from, ec2)) {
+        bool all = true;
+        for (auto& f : fs::directory_iterator(from, ec)) all &= copyNew(f.path(), to / f.path().filename());
+        return all && !ec;
+    }
+    if (fs::exists(to, ec2)) return true;
     fs::create_directories(to.parent_path(), ec);
-    fs::copy(from, to, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+    if (!ec) fs::copy_file(from, to, ec);
+    if (ec && fs::is_regular_file(to, ec2)) fs::remove(to, ec2); // half a file is no use
+    return !ec;
 }
 // Styles that have the name of another one get a new name; of other files the ones here stay.
-void addFolder(const fs::path& from, const fs::path& to) {
-    std::error_code ec;
+bool addFolder(const fs::path& from, const fs::path& to) {
+    std::error_code ec, ec2;
+    bool all = true;
     for (auto& f : fs::directory_iterator(from, ec)) {
         fs::path name = f.path().filename();
         if (name.extension() == ".style")
             name = fromUtf8(freeName(utf8(name.stem()), [&](auto& n) {
                 fs::path p = to / fromUtf8(n + ".style");
-                return !fs::exists(p, ec) || sameFile(f.path(), p);
+                return !fs::exists(p, ec2) || sameFile(f.path(), p);
             }) + ".style");
-        copyNew(f.path(), to / name);
+        all &= copyNew(f.path(), to / name);
     }
+    return all && !ec;
 }
 bool samePictures(const fs::path& from, const fs::path& to) {
     std::error_code ec, ec2;
@@ -148,9 +160,10 @@ std::string addPicture(const fs::path& picture, const fs::path& folder) {
     return name;
 }
 
-int Library::import(const fs::path& from) {
+int Library::import(const fs::path& from, bool* incomplete) {
     std::error_code ec;
     int n = 0;
+    bool all = true;
     auto name = [](const fs::path& p) { return fileName(utf8(p.filename())); };
     fs::path src = fs::weakly_canonical(from, ec);
     if (fs::is_regular_file(src, ec)) src = src.parent_path();
@@ -171,28 +184,29 @@ int Library::import(const fs::path& from) {
             fs::path there = layoutFile(cat, s);
             return !reserved(cat, s) && (!fs::exists(there, ec) || sameFile(kb / "keyboard.json", there));
         });
-        addFolder(kb, root_ / fromUtf8(cat) / fromUtf8(to));
-        ++n;
+        all &= addFolder(kb, root_ / fromUtf8(cat) / fromUtf8(to));
+        n += sameFile(kb / "keyboard.json", layoutFile(cat, to)); // it is there, and whole
     };
     auto category = [&](const fs::path& cat) {
         int before = n;
         std::string to = folder(cat);
         for (auto& kb : fs::directory_iterator(cat, ec)) keyboard(kb.path(), to);
-        if (n > before && fs::is_directory(cat / "images", ec)) copyNew(cat / "images", root_ / fromUtf8(to) / "images");
+        if (n > before && fs::is_directory(cat / "images", ec)) all &= copyNew(cat / "images", root_ / fromUtf8(to) / "images");
     };
     if (fs::exists(src / "keyboard.json", ec)) {
         std::string cat = folder(src.parent_path());
         keyboard(src, cat);
-        if (n && fs::is_directory(src.parent_path() / "images", ec)) copyNew(src.parent_path() / "images", root_ / fromUtf8(cat) / "images");
+        if (n && fs::is_directory(src.parent_path() / "images", ec)) all &= copyNew(src.parent_path() / "images", root_ / fromUtf8(cat) / "images");
     } else {
         category(src);
-        if (!n) {
+        if (!n && all) {
             for (auto& cat : fs::directory_iterator(src, ec))
                 if (cat.is_directory(ec) && name(cat.path()) != "global") category(cat.path());
-            if (n && fs::is_directory(src / "global", ec)) addFolder(src / "global", root_ / "global");
+            if (n && fs::is_directory(src / "global", ec)) all &= addFolder(src / "global", root_ / "global");
         }
     }
     scan();
+    if (incomplete) *incomplete = !all;
     return n;
 }
 

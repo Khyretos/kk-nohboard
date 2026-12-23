@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(kk-nohboard VERSION 2.0.0 LANGUAGES C CXX)
+project(kk-nohboard VERSION 2.0.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC)
     enable_language(OBJCXX)
@@ -125,6 +125,7 @@ target_link_libraries(kk-imgui PUBLIC ${KK_SDL})
 
 # ---- the program ----
 file(GLOB KK_APP CONFIGURE_DEPENDS src/app/*.cpp)
+list(APPEND KK_APP src/app/platform/door.cpp)
 if(APPLE)
     list(APPEND KK_APP src/app/platform/macos.mm)
     if(OSXCROSS)
@@ -206,6 +207,7 @@ if(KK_TESTS AND KK_UI_TESTS)
     add_dependencies(kk-ui-tests kk-nohboard) # it starts the program too
 
     if(UNIX AND NOT APPLE)
+        target_link_libraries(kk-ui-tests PRIVATE X11)
         kk_test(linux-tests kk-input X11 Xtst)
         target_sources(kk-linux-tests PRIVATE src/app/platform/hyprland.cpp)
         # Windows and macOS, played by tests/standin.

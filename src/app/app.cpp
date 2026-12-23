@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace kk {
 
@@ -37,7 +38,7 @@ bool isX11() {
     return d && !std::strcmp(d, "x11");
 }
 SDL_HitTestResult SDLCALL dragAnywhere(SDL_Window*, const SDL_Point*, void*) {
-    // The right button is for the panel; as part of a title bar it would open the window menu.
+    // The right button is for the menu; as part of a title bar it would open the menu of the system.
     return SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_RMASK ? SDL_HITTEST_NORMAL : SDL_HITTEST_DRAGGABLE;
 }
 void setIcon(SDL_Window* w) {
@@ -48,25 +49,11 @@ void setIcon(SDL_Window* w) {
         SDL_DestroySurface(s);
     }
 }
-// Hyprland tells windows apart by their class. Other desktops look for the icon with it, so there
-// every window has the same one.
-struct WindowClass {
-#ifdef __linux__
-    explicit WindowClass(const char* name) {
-        if (hyprland::running()) SDL_SetHint(SDL_HINT_APP_ID, name);
-    }
-    ~WindowClass() { SDL_ResetHint(SDL_HINT_APP_ID); }
-#else
-    explicit WindowClass(const char*) {}
-#endif
-};
 } // namespace
 
 App::App(Options o)
     : library(startData(o) / "keyboards"), input([this] {
-          SDL_Event e{};
-          e.type = wakeEvent_;
-          SDL_PushEvent(&e);
+          post(Keys);
       }),
       options(std::move(o)) {
     wakeEvent_ = SDL_RegisterEvents(1);
@@ -260,23 +247,25 @@ void App::closeStep() {
 
 void App::compare() { doc.layoutChanged = dump(doc.layout) != savedLayout_, doc.styleChanged = dump(doc.style) != savedStyle_; }
 
+void App::restore() {
+    doc.layout = last_.layout, doc.style = last_.style;
+    input.wantMotion = doc.layout.uses(kk::Kind::MouseSpeed);
+    compare();
+    applyWindow();
+}
 void App::undo() {
     closeStep();
     if (undo_.empty()) return;
     redo_.push_back(last_);
     last_ = undo_.back(), undo_.pop_back();
-    doc.layout = last_.layout, doc.style = last_.style;
-    compare();
-    applyWindow();
+    restore();
 }
 void App::redo() {
     closeStep();
     if (redo_.empty()) return;
     undo_.push_back(last_);
     last_ = redo_.back(), redo_.pop_back();
-    doc.layout = last_.layout, doc.style = last_.style;
-    compare();
-    applyWindow();
+    restore();
 }
 
 void App::open(const std::string& c, const std::string& k, const std::string& s, bool g) {
@@ -302,12 +291,70 @@ void App::answer(bool saveFirst) {
 }
 
 void App::importFrom(const fs::path& p) {
-    int n = library.import(p);
+    bool incomplete = false;
+    int n = library.import(p, &incomplete);
+    if (incomplete) return say("Not everything could be copied. Is the disk full? Keyboards added: " + std::to_string(n) + ".");
     say(n == 0 ? "No keyboards found there. Pick a folder with a keyboard.json in it, or a whole keyboards folder."
                : n == 1 ? "1 keyboard added." : std::to_string(n) + " keyboards added.");
 }
 
+namespace {
+struct Asked { // a question about a file that isn't answered yet
+    std::function<void(const char*)> done, failed;
+    std::function<void()> cancelled;
+};
+void SDLCALL answered(void* data, const char* const* files, int) { // from another thread
+    std::unique_ptr<Asked> a(static_cast<Asked*>(data));
+    if (!files) a->failed(SDL_GetError());
+    else if (*files) a->done(*files);
+    else a->cancelled();
+}
+} // namespace
+
+void App::askFile(bool style) {
+    if (asking_) return; // one at a time: some desktops pass a click on twice
+    static const SDL_DialogFileFilter keyboards{"Keyboards", "json"}, styles{"Styles", "style"};
+    std::string name = style ? (doc.styleName.empty() ? "my style" : doc.styleName) + ".style" : "keyboard.json";
+    auto* asked = new Asked{[this, style](const char* f) { post(style ? CopyStyle : CopyLayout, SDL_strdup(f)); },
+                            [this](const char* why) { post(NoDialog, SDL_strdup(why)); }, [this] { post(NoFile); }};
+    ++asking_, stack();
+    SDL_ShowSaveFileDialog(answered, asked, panel ? panel->window : nullptr, style ? &styles : &keyboards, 1, name.c_str());
+}
+
+void App::askFolder() {
+    if (asking_) return;
+    auto* asked = new Asked{[this](const char* f) { post(AddFolder, SDL_strdup(f)); }, [this](const char* why) { post(NoFolder, SDL_strdup(why)); }, [this] { post(NoFile); }};
+    ++asking_, stack();
+    SDL_ShowOpenFolderDialog(answered, asked, panel ? panel->window : nullptr, nullptr, false);
+}
+
+void App::openLink(const std::string& url) {
+    away_ = true, stack();
+    SDL_OpenURL(url.c_str());
+}
+
+void App::saveCopy(fs::path to, bool style) {
+    if (!to.has_extension()) to += style ? ".style" : ".json";
+    try {
+        writeFile(to, style ? dump(doc.style) : dump(doc.layout));
+        say("Saved as " + utf8(to.filename()) + ".");
+    } catch (const std::exception& e) {
+        say(e.what());
+    }
+}
+
+void App::log(const std::string& what) const {
+    if (options.debug) std::fprintf(stderr, "%8.3f  %s\n", double(clock()) / 1000, what.c_str()), std::fflush(stderr);
+}
+
+void App::post(Note n, void* data) const {
+    SDL_Event e{};
+    e.type = wakeEvent_, e.user.code = n, e.user.data1 = data;
+    SDL_PushEvent(&e);
+}
+
 void App::say(std::string m) {
+    log(m);
     message = std::move(m);
     messageUntil = double(clock()) / 1000 + 5;
     panelFrames_ = 3;
@@ -332,7 +379,7 @@ void App::applyKeys() {
 void App::askDesktop() {
 #ifdef __linux__
     if (!options.shot.empty() || !hyprland::running()) return;
-    hyprland::Rules r{settings.onTop, settings.clickThrough, settings.background == Settings::Transparent || !settings.frame, placingPrompts};
+    hyprland::Rules r{settings.onTop && !asking_, settings.clickThrough, settings.background == Settings::Transparent || !settings.frame, placingPrompts, asking_ > 0};
     if (asked_ == r) return;
     asked_ = r;
     desktop = hyprland::apply(r) ? Desktop::Hyprland : Desktop::OldHyprland;
@@ -346,13 +393,14 @@ void App::createBoard() {
     o.title = settings.windowTitle;
     o.flags = SDL_WINDOW_TRANSPARENT;
     if (!settings.frame) o.flags |= SDL_WINDOW_BORDERLESS;
-    if (settings.onTop) o.flags |= SDL_WINDOW_ALWAYS_ON_TOP;
-    pinned_ = settings.onTop;
+    pinned_ = settings.onTop && !asking_;
+    if (pinned_) o.flags |= SDL_WINDOW_ALWAYS_ON_TOP;
     o.w = std::max(1, doc.layout.width * settings.scale / 100), o.h = std::max(1, doc.layout.height * settings.scale / 100);
     board = std::make_unique<Surface>(o);
     setIcon(board->window);
     // On X11 the program moves the window itself: not every desktop does it when a program asks.
     if (!isX11()) SDL_SetWindowHitTest(board->window, dragAnywhere, nullptr);
+    catchRightClicks(board->window);
     applyWindow();
     if (settings.hasPosition && onScreen(settings.x, settings.y, o.w, o.h)) SDL_SetWindowPosition(board->window, settings.x, settings.y);
     SDL_ShowWindow(board->window);
@@ -366,27 +414,106 @@ void App::applyWindow() {
     int bw = std::max(1, int(std::lround(float(doc.layout.width) * k))), bh = std::max(1, int(std::lround(float(doc.layout.height) * k)));
     int ow = 0, oh = 0;
     SDL_GetWindowSize(w, &ow, &oh);
-    if (ow != bw || oh != bh) SDL_SetWindowSize(w, bw, bh);
+    bool resized = ow != bw || oh != bh, framed = bool(SDL_GetWindowFlags(w) & SDL_WINDOW_BORDERLESS) == settings.frame;
+    if (resized) SDL_SetWindowSize(w, bw, bh);
     SDL_SetWindowTitle(w, settings.windowTitle.empty() ? "KK NohBoard" : settings.windowTitle.c_str());
-    if (bool(SDL_GetWindowFlags(w) & SDL_WINDOW_BORDERLESS) == settings.frame) SDL_SetWindowBordered(w, settings.frame);
-    askDesktop();
-    // Not compared with the flag of the window: on Wayland SDL never changes it.
-    if (pinned_ != settings.onTop) {
-        pinned_ = settings.onTop;
-        SDL_SetWindowAlwaysOnTop(w, settings.onTop);
-#ifdef __linux__
-        if (hyprland::running()) hyprland::pin(hyprland::kKeys, settings.onTop);
-#endif
-    }
+    if (framed) SDL_SetWindowBordered(w, settings.frame);
+    stack(resized || framed);
     setClickThrough(w, settings.clickThrough);
     updateTray();
+}
+
+void App::stack(bool raised) {
+    askDesktop();
+    bool top = settings.onTop && !asking_;
+    // Not compared with the flag of the window: on Wayland SDL never changes it.
+    auto set = [&](Surface* s, bool& now, bool on, [[maybe_unused]] const char* windowClass) {
+        if (!s || now == on) return;
+        now = on, raised = true;
+        // Windows doesn't take "on top" away from a window that belongs to another.
+        if (s == panel.get()) belongsTo(s->window, nullptr);
+        SDL_SetWindowAlwaysOnTop(s->window, on);
+        if (s == panel.get() && board) belongsTo(s->window, board->window);
+#ifdef __linux__
+        if (hyprland::running()) hyprland::pin(windowClass, on);
+#endif
+    };
+    set(board.get(), pinned_, top, hyprland::kKeys);
+    set(panel.get(), panelPinned_, top && !away_, hyprland::kPanel);
+    if (raised) desktop == Desktop::Other ? front(false) : frontSoon(60);
+}
+
+void App::front([[maybe_unused]] bool activate) {
+    frontAt_ = 0;
+    if (!panel || asking_ || away_ || SDL_GetWindowFlags(panel->window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) return;
+#ifdef _WIN32
+    // The panel belongs to the keyboard there, and Windows itself keeps it in front. But not when both
+    // are on top and the keyboard is put on top again, such as after it was hidden.
+    if (!panelPinned_) return;
+    activate = false;
+#endif
+#ifdef __linux__
+    if (desktop == Desktop::Hyprland) {
+        // Also when the rule for the panel was too late: only what is pinned can be in front of what is pinned.
+        if (panelPinned_) hyprland::pin(hyprland::kPanel, true);
+        return hyprland::raise(hyprland::kPanel);
+    }
+#endif
+    if (isWayland()) return; // only the desktop decides there
+    if (!activate) SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED, "0");
+    SDL_RaiseWindow(panel->window);
+    SDL_ResetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED);
+}
+
+void App::showBoard(bool on) {
+    shown_ = on, shownApply_ = true;
+    panelFrames_ = 3;
+    post(Wake);
+}
+
+void App::applyShown() {
+    shownApply_ = false;
+    if (shown_ == !(SDL_GetWindowFlags(board->window) & SDL_WINDOW_HIDDEN)) return updateTray();
+    if (shown_) {
+        door_.reset();
+        // Desktops forget the place and "on top" of a window that was away.
+        bool place = settings.hasPosition && onScreen(settings.x, settings.y, 1, 1);
+        int x = settings.x, y = settings.y;
+        if (place) SDL_SetWindowPosition(board->window, x, y);
+        SDL_ShowWindow(board->window);
+        if (place) SDL_SetWindowPosition(board->window, x, y);
+        if (pinned_) SDL_SetWindowAlwaysOnTop(board->window, false), pinned_ = false;
+        again_ = 4, againAt_ = 0;
+        applyWindow();
+        frontSoon(150);
+        log("The keyboard is shown");
+    } else {
+        hold_.reset(), menu.reset();
+        SDL_HideWindow(board->window);
+        // Starting the program again knocks here instead of opening a second keyboard.
+        door_ = std::make_unique<Door>(library.root().parent_path(), [this] { post(KnockedOn); });
+        updateTray();
+        say(tray_ ? "The keyboard is hidden. Bring it back here, with the icon in the system tray, or by starting KK NohBoard again."
+                  : "The keyboard is hidden. Bring it back here, or by starting KK NohBoard again.");
+    }
+}
+
+// Without a panel nobody would see why the keyboard stays dark.
+void App::watchInput() {
+    InputStatus s = input.status();
+    if (s.level == inputLevel_) return;
+    inputLevel_ = s.level;
+    static const char* const names[] = {"starting", "working", "sees only some programs", "not allowed", "no keyboard or mouse"};
+    log(std::string("Reading the keys: ") + names[s.level] + (s.text.empty() ? "" : ". ") + s.text);
+    if ((s.level == InputStatus::Blocked || s.level == InputStatus::NoDevices) && !panel) openPanel();
 }
 
 void App::openPanel() {
     panelFrames_ = 4;
     if (panel) {
+        away_ = false, stack();
         SDL_RaiseWindow(panel->window);
-        return;
+        return front(true);
     }
     float k = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (k <= 0) k = 1;
@@ -395,18 +522,28 @@ void App::openPanel() {
     o.w = options.width ? options.width : int(1120 * k), o.h = options.height ? options.height : int(940 * k);
     SDL_Rect r;
     if (!options.width && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &r)) o.w = std::min(o.w, r.w * 95 / 100), o.h = std::min(o.h, r.h * 92 / 100);
-    o.flags = SDL_WINDOW_RESIZABLE;
+    panelPinned_ = settings.onTop && !asking_, away_ = false;
+    o.flags = SDL_WINDOW_RESIZABLE | (panelPinned_ ? SDL_WINDOW_ALWAYS_ON_TOP : 0);
     o.events = true, o.vsync = options.shot.empty();
+    // i3 and Sway put it next to the other windows otherwise, and that is behind the keyboard.
+    if (std::getenv("I3SOCK") || std::getenv("SWAYSOCK")) SDL_SetHint(SDL_HINT_X11_WINDOW_TYPE, "_NET_WM_WINDOW_TYPE_DIALOG");
+    WindowClass name("kk-nohboard");
     panel = std::make_unique<Surface>(o);
+    SDL_ResetHint(SDL_HINT_X11_WINDOW_TYPE);
+    if (board) belongsTo(panel->window, board->window);
     setIcon(panel->window);
     SDL_SetWindowMinimumSize(panel->window, int(860 * k), int(600 * k));
     ui::setup();
     SDL_ShowWindow(panel->window);
     SDL_StartTextInput(panel->window);
+    if (desktop != Desktop::Other) frontSoon(60); // it isn't there yet
+    promptsDirty_ = true;
 }
 
 void App::closePanel() {
     panel.reset(); // gives its memory back
+    asking_ = 0, frontAt_ = 0, promptsDirty_ = true;
+    stack();
     record = Record::None;
     settings.firstRun = false;
     if (placingPrompts) placingPrompts = false, applyPrompts();
@@ -483,6 +620,27 @@ void App::settlePrompts() {
     promptsFrom_ = clock() + 50; // Hyprland needs a moment to follow
 }
 
+std::optional<SDL_FRect> App::behindPanel() const {
+    if (!panel || !promptWindow || placingPrompts || isWayland()) return {};
+    SDL_WindowFlags f = SDL_GetWindowFlags(panel->window);
+    // Without "on top" another program can be in front of the panel, and the key prompts belong in front of that.
+    if (f & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED) || !(panelPinned_ || f & SDL_WINDOW_INPUT_FOCUS)) return {};
+    int x = 0, y = 0, w = 0, h = 0, top = 0, left = 0, bottom = 0, right = 0;
+    SDL_GetWindowPosition(panel->window, &x, &y), SDL_GetWindowSize(panel->window, &w, &h);
+    SDL_GetWindowBordersSize(panel->window, &top, &left, &bottom, &right);
+    SDL_Rect p{x - left, y - top, w + left + right, h + top + bottom}, own{promptAt_.x, promptAt_.y, 0, 0}, both;
+    SDL_GetWindowSize(promptWindow->window, &own.w, &own.h);
+    if (!SDL_GetRectIntersection(&p, &own, &both)) return {};
+    return SDL_FRect{float(both.x - own.x), float(both.y - own.y), float(both.w), float(both.h)};
+}
+
+float App::promptsBehind() const {
+    auto r = behindPanel();
+    int w = 1, h = 1;
+    if (r) SDL_GetWindowSize(promptWindow->window, &w, &h);
+    return r ? r->w * r->h / float(w * h) : 0;
+}
+
 void App::applyTheme() {
     ui::setOwnColors(settings.themeBackground, settings.themeAccent, settings.themeButton);
     ui::setTheme(settings.theme);
@@ -491,8 +649,8 @@ void App::applyTheme() {
 
 void App::updateTray() {
     if (!options.shot.empty()) return;
-    if (!settings.tray) {
-        if (tray_) SDL_DestroyTray(tray_), tray_ = nullptr;
+    if (!settings.tray && shown_) { // while the keyboard is hidden there is always one
+        if (tray_) SDL_DestroyTray(tray_), tray_ = nullptr, trayShown_ = trayPrompts_ = trayThrough_ = nullptr;
         return;
     }
     if (!tray_) {
@@ -509,18 +667,20 @@ void App::updateTray() {
             return e;
         };
         add("Control panel", SDL_TRAYENTRY_BUTTON, [](void* a, SDL_TrayEntry*) { static_cast<App*>(a)->openPanel(); });
+        trayShown_ = add("Show keyboard", SDL_TRAYENTRY_CHECKBOX, [](void* a, SDL_TrayEntry* e) { static_cast<App*>(a)->showBoard(SDL_GetTrayEntryChecked(e)); });
         trayPrompts_ = add("Key prompts", SDL_TRAYENTRY_CHECKBOX, [](void* a, SDL_TrayEntry* e) {
             auto& app = *static_cast<App*>(a);
             app.settings.prompts = SDL_GetTrayEntryChecked(e);
-            app.applyPrompts(), app.settingsChanged();
+            app.applyPrompts(), app.settingsChanged(), app.post(Wake);
         });
         trayThrough_ = add("Clicks go through the keyboard", SDL_TRAYENTRY_CHECKBOX, [](void* a, SDL_TrayEntry* e) {
             auto& app = *static_cast<App*>(a);
             app.settings.clickThrough = SDL_GetTrayEntryChecked(e);
-            app.applyWindow(), app.settingsChanged();
+            app.applyWindow(), app.settingsChanged(), app.post(Wake);
         });
-        add("Quit", SDL_TRAYENTRY_BUTTON, [](void* a, SDL_TrayEntry*) { static_cast<App*>(a)->quit(); });
+        add("Quit", SDL_TRAYENTRY_BUTTON, [](void* a, SDL_TrayEntry*) { static_cast<App*>(a)->quit(), static_cast<App*>(a)->post(Wake); });
     }
+    if (trayShown_) SDL_SetTrayEntryChecked(trayShown_, shown_);
     if (trayPrompts_) SDL_SetTrayEntryChecked(trayPrompts_, settings.prompts);
     if (trayThrough_) SDL_SetTrayEntryChecked(trayThrough_, settings.clickThrough);
 }
@@ -643,11 +803,21 @@ void drawPromptList(App& a, Surface& s, uint64_t now) {
 
 void App::paint(Surface& s) {
     if (&s == panel.get()) return panel->draw([&] { drawPanel(); }, ui::theme().bg);
+    if (&s == menu.get()) return menu->draw([&] { drawMenu(); }, {0, 0, 0, 0});
     if (&s == promptWindow.get()) {
         uint64_t now = clock();
-        return s.draw([&] {
+        s.draw([&] {
             if (now >= promptsFrom_) drawPromptList(*this, s, now);
         }, {0, 0, 0, 0});
+        // This window is in front of everything on every desktop. What the panel should cover is left out.
+        if (auto r = behindPanel()) {
+            float k = s.density();
+            SDL_FRect cut{r->x * k, r->y * k, r->w * k, r->h * k};
+            SDL_SetRenderDrawBlendMode(s.renderer, SDL_BLENDMODE_NONE);
+            SDL_SetRenderDrawColor(s.renderer, 0, 0, 0, 0);
+            SDL_RenderFillRect(s.renderer, &cut);
+        }
+        return;
     }
     int w = 0, h = 0;
     SDL_GetRenderOutputSize(board->renderer, &w, &h);
@@ -683,6 +853,7 @@ void App::key(int code, bool down, uint64_t now) {
     bool isNew = down && !state.held(code);
     state.key(code, down, now);
     if (isNew) energy = std::min(1.f, energy + 0.35f);
+    if (isNew && code == 0x1B) menu.reset(); // not every desktop lets a menu have the keyboard
     if (record != Record::None) {
         if (down) {
             if (std::find(recorded.begin(), recorded.end(), code) == recorded.end()) recorded.push_back(code);
@@ -713,6 +884,8 @@ void App::takeInput() {
         case InputEvent::Button:
             state.button(e.code, e.down, now);
             if (e.down) energy = std::min(1.f, energy + 0.25f);
+            // A click in another program closes the menu. Whether it was one is only known a moment later.
+            if (e.down && menu && now > menuUsed_ + 200) menuGone_ = now + 100;
             if (e.down && settings.prompts) prompts.button(e.code, state, now), promptsDirty_ = true;
             break;
         case InputEvent::Scroll: state.scroll(e.code, e.steps, now); break;
@@ -724,13 +897,58 @@ void App::takeInput() {
 
 // ---- the loop ----
 
+void App::note(const SDL_UserEvent& e) {
+    auto answered = [&] { asking_ = std::max(0, asking_ - 1), stack(); };
+    switch (e.code) {
+    case Keys: watchInput(), takeInput(); break;
+    case DesktopChanged: asked_.reset(), askDesktop(); break;
+    case KnockedOn: showBoard(true); break;
+    case CopyLayout:
+    case CopyStyle:
+        answered();
+        saveCopy(fromUtf8(static_cast<const char*>(e.data1)), e.code == CopyStyle);
+        SDL_free(e.data1);
+        break;
+    case AddFolder:
+        answered();
+        importFrom(fromUtf8(static_cast<const char*>(e.data1)));
+        SDL_free(e.data1);
+        break;
+    case NoFile: answered(); break;
+    case NoFolder:
+    case NoDialog: {
+        std::string what = e.code == NoFolder ? "Nothing added: the window to choose a folder" : "Not saved: the window to choose a file";
+        answered();
+        log(static_cast<const char*>(e.data1));
+#ifdef __linux__
+        say(what + " can't open. Install zenity or a desktop portal (xdg-desktop-portal).");
+#else
+        say(what + " can't open. " + static_cast<const char*>(e.data1));
+#endif
+        SDL_free(e.data1);
+        break;
+    }
+    }
+}
+
 void App::event(const SDL_Event& e) {
-    if (e.type == wakeEvent_ && e.user.code) return asked_.reset(), askDesktop();
-    if (e.type == wakeEvent_) return takeInput();
+    if (e.type == wakeEvent_) return note(e.user);
     if (e.type == SDL_EVENT_QUIT) return quit();
     if (e.type == SDL_EVENT_KEYMAP_CHANGED) return detectKeyboard();
+    if (menu) menuEvent(e);
     if (panel && panel->owns(e)) {
         if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) return closePanel();
+        switch (e.type) {
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            if (away_) away_ = false, stack();
+            [[fallthrough]];
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+        case SDL_EVENT_WINDOW_MOVED:
+        case SDL_EVENT_WINDOW_RESIZED:
+        case SDL_EVENT_WINDOW_MINIMIZED:
+        case SDL_EVENT_WINDOW_RESTORED: promptsDirty_ = true; break; // the panel covers another part of them
+        }
         if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) importFrom(fromUtf8(e.drop.data));
         // While a key is being recorded, it must not press buttons as well.
         if (record == Record::None || (e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_KEY_UP && e.type != SDL_EVENT_TEXT_INPUT)) panel->event(e);
@@ -740,9 +958,10 @@ void App::event(const SDL_Event& e) {
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: quit(); break;
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: applyWindow(); break;
         case SDL_EVENT_WINDOW_MOVED:
-            if (!isWayland()) settings.x = e.window.data1, settings.y = e.window.data2, settings.hasPosition = true, settingsChanged();
+            if (!isWayland() && shown_) settings.x = e.window.data1, settings.y = e.window.data2, settings.hasPosition = true, settingsChanged();
             break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            frontSoon(60);
             if (e.button.button == SDL_BUTTON_LEFT && isX11()) hold_ = SDL_FPoint{e.button.x, e.button.y}, SDL_CaptureMouse(true);
             break;
         case SDL_EVENT_MOUSE_MOTION:
@@ -754,7 +973,13 @@ void App::event(const SDL_Event& e) {
             break;
         case SDL_EVENT_MOUSE_BUTTON_UP:
             if (hold_ && e.button.button == SDL_BUTTON_LEFT) hold_.reset(), SDL_CaptureMouse(false);
-            if (e.button.button == SDL_BUTTON_RIGHT) openPanel();
+            if (e.button.button == SDL_BUTTON_RIGHT) openMenu(int(e.button.x), int(e.button.y));
+            break;
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            if (!isX11()) frontSoon(60); // the system keeps the click for itself when it drags the keyboard
+            break;
+        case SDL_EVENT_KEY_DOWN:
+            if (e.key.key == SDLK_Q && e.key.mod & SDL_KMOD_CTRL) quit();
             break;
         case SDL_EVENT_WINDOW_EXPOSED:
         case SDL_EVENT_WINDOW_SHOWN:
@@ -793,13 +1018,16 @@ int App::run() {
 
 void App::start() {
     createBoard();
+    log(std::string("KK NohBoard " KK_VERSION " on ") + SDL_GetPlatform() + ", windows: " + SDL_GetCurrentVideoDriver() + ", drawing: " + SDL_GetRendererName(board->renderer));
+    log("Files: " + utf8(library.root().parent_path()) + ", " + std::to_string(library.entries().size()) + " keyboards");
+    log("Keyboard: " + doc.category + "/" + doc.keyboard + ", style: " + (doc.styleName.empty() ? "Default" : doc.styleName));
     placePrompts();
     if (settings.firstRun || options.panel) openPanel();
 #ifdef __linux__
     // Hyprland forgets the rules when its own settings change.
     hyprland::onReload([](void* type) {
         SDL_Event e{};
-        e.type = *static_cast<uint32_t*>(type), e.user.code = 1;
+        e.type = *static_cast<uint32_t*>(type), e.user.code = DesktopChanged;
         SDL_PushEvent(&e);
     }, &wakeEvent_);
 #endif
@@ -811,7 +1039,7 @@ void App::step() {
     uint64_t now = clock();
     int64_t wait = -1;
     auto within = [&](int64_t ms) { wait = wait < 0 ? std::max<int64_t>(ms, 0) : std::min(wait, std::max<int64_t>(ms, 0)); };
-    if (boardDirty_ || promptsDirty_ || promptsApply_) within(0);
+    if (boardDirty_ || promptsDirty_ || promptsApply_ || shownApply_) within(0);
     if (settle_ > 0) within(int64_t(settleAt_) - int64_t(now));
     if (again_ > 0) within(int64_t(againAt_) - int64_t(now));
     if (int t = state.nextTick(now); t >= 0) within(t);
@@ -825,6 +1053,10 @@ void App::step() {
         within(int64_t(until - now));
         if (now < promptsFrom_) within(int64_t(promptsFrom_ - now));
     }
+    if (menu && menuFrames_ > 0) within(0);
+    if (menu && menuGone_) within(int64_t(menuGone_) - int64_t(now));
+    if (frontAt_) within(int64_t(frontAt_) - int64_t(now));
+    if (menu && menuPinAt_) within(int64_t(menuPinAt_) - int64_t(now));
     bool panelOn = panel && panel->visible();
     if (panelOn && panelFrames_ > 0) within(0);
     else if (panelOn && (settings.animations || now / 1000.0 < messageUntil)) within(int64_t(nextPanel_) - int64_t(now));
@@ -836,6 +1068,7 @@ void App::step() {
     }
     if (quit_) return;
 
+    if (shownApply_) applyShown();
     if (promptsApply_) placePrompts();
     now = clock();
     state.tick(now);
@@ -854,6 +1087,25 @@ void App::step() {
         promptsLate_ = early && !prompts.list().empty();
     }
     promptsDirty_ = false;
+
+    if (menu && menuGone_ && now >= menuGone_) menu.reset();
+#ifdef __linux__
+    if (menu && menuPinAt_ && now >= menuPinAt_) menuPinAt_ = 0, hyprland::pin(hyprland::kMenu, true);
+#endif
+    if (menu && menuFrames_ > 0) {
+        --menuFrames_;
+        paint(*menu), SDL_RenderPresent(menu->renderer);
+        if (chosen_) {
+            menu.reset();
+            std::exchange(chosen_, nullptr)();
+        }
+    }
+
+    if (frontAt_ && now >= frontAt_) {
+        // Not in the middle of a drag, and not in front of the menu.
+        if (menu || hold_ || grab_ || SDL_GetGlobalMouseState(nullptr, nullptr)) frontSoon(50);
+        else front(true);
+    }
 
     if (panel && panel->visible() && (panelFrames_ > 0 || now >= nextPanel_)) {
         if (panelFrames_ > 0) --panelFrames_;
@@ -914,6 +1166,11 @@ int App::shot() {
         createBoard();
         s = board.get();
         SDL_SyncWindow(s->window);
+        if (options.shotOf == "menu") {
+            openMenu(20, 20);
+            s = menu.get();
+            for (int i = 0; i < 3; ++i) paint(*s);
+        }
         paint(*s);
     }
     return s->save(options.shot) ? 0 : 1;
