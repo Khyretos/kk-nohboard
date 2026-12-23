@@ -1298,6 +1298,30 @@ TEST_CASE("pictures of any kind and size") {
     CHECK(v.rgba[3] == 0);
 }
 
+TEST_CASE("pictures in sizes that aren't used any more don't stay in memory") {
+    Person p(kQuiet);
+    TempDir d;
+    fs::path file = d.path / "a.svg";
+    writeFile(file, R"(<svg width="20" height="10"><rect width="20" height="10" fill="#00f"/></svg>)");
+    Images i(p.app.board->renderer);
+    const size_t one = 100 * 100 * 4, max = 4 * one;
+    for (int n = 0; n < 50; ++n) { // a window that gets larger
+        i.trim(max);
+        CHECK(i.get(file, 100, 100 + n / 10));
+        CHECK(i.get(file, 100, 200)); // another key with the same picture
+        CHECK(i.bytes() < max + 2 * one);
+    }
+    SDL_Texture* kept = i.get(file, 100, 200);
+    i.trim(max), i.trim(max);
+    CHECK(i.get(file, 100, 200) == kept);
+    // What is on the screen stays, however much it is.
+    i.trim(1), i.get(file, 100, 100), i.get(file, 100, 200);
+    i.trim(1);
+    CHECK(i.bytes() == 3 * one);
+    i.trim(1);
+    CHECK(i.bytes() == 0);
+}
+
 #ifdef _WIN32
 #include <windows.h>
 
