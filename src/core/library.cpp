@@ -54,7 +54,9 @@ void Library::scan() {
         }
     }
     std::sort(entries_.begin(), entries_.end(), [](auto& a, auto& b) {
-        return a.category != b.category ? byName(a.category, b.category) : byName(a.name, b.name);
+        if (a.category == b.category) return byName(a.name, b.name);
+        // "Test" and "test" are two folders on Linux; each keeps its keyboards together.
+        return byName(a.category, b.category) || (!byName(b.category, a.category) && a.category < b.category);
     });
     global_ = stylesIn(root_ / "global");
 }

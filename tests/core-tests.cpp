@@ -272,6 +272,15 @@ TEST_CASE("the bundled keyboards have mouse keys for buttons of the mouse only")
     }
 }
 
+TEST_CASE("folders that differ in capitals only stay apart") {
+    TempDir d;
+    for (auto f : {"Test/b", "test/a", "Test/c", "test/d", "TEST/a", "other/x"}) writeFile(d.path / f / "keyboard.json", "{}");
+    Library lib(d.path);
+    size_t folders = 0; // one, on systems where these names are the same
+    for (auto& f : fs::directory_iterator(d.path)) folders += f.is_directory();
+    CHECK(lib.categories().size() == folders);
+}
+
 TEST_CASE("import finds keyboards at every depth") {
     TempDir a, b, c, d;
     CHECK(Library(a.path).import(source) == 63);
