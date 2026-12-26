@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/banner-dark.png">
-    <img src="docs/branding/banner-light.png" alt="KK NohBoard: Show every key you press." width="100%">
-  </picture>
+  <img src="docs/branding/banner.png" alt="KK NohBoard: Shows every key and mouse click live on your stream." width="100%">
 </p>
 
 **Your keyboard and mouse, live on the screen.** For streams, tutorials and recordings, on Linux, Windows and macOS.
